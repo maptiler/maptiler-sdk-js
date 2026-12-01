@@ -10,7 +10,7 @@ import type {
   MapTilerMarkerSize,
   MapTilerMarkerShadow,
 } from "./types";
-import type { AdaptiveColorSet } from "../adaptive-colors";
+import type { MarkerColorSet } from "./marker-adaptive-colors";
 import type { ContentMetrics, ShapeSize } from "./marker-svg-config";
 
 //#region Defaults
@@ -81,7 +81,7 @@ export const CONTENT_METRICS: Record<ShapeSize, ContentMetrics> = {
 export const INVERTED_COLOR_SHAPES: readonly string[] = ["maptiler"];
 
 // colour props that fall back to a per-map-style default when unset
-export const ADAPTIVE_COLOR_KEYS = ["outerColor", "innerColor", "contentColor", "outlineColor"] as const satisfies readonly (keyof AdaptiveColorSet)[];
+export const ADAPTIVE_COLOR_KEYS = ["outerColor", "innerColor", "contentColor", "outlineColor"] as const satisfies readonly (keyof MarkerColorSet)[];
 
 //#endregion
 

@@ -5,6 +5,7 @@
 
 ### ✨ Features and improvements
 - Adds cropping the image of `ImageViewer` with a cutline: a polygon on the image, in image pixels. The outside of the cutline can be hidden or have overlay.
+- `getAdaptiveColorsForStyle()` and `map.getAdaptiveColorsForCurrentStyle()` now name the style's colours by role: `primary`, `secondary`, `tertiary` and `outline`. The marker-part names `innerColor`, `outerColor`, `contentColor` and `outlineColor` are still returned but deprecated, as the default `maptiler` marker uses the colours the other way round.
 
 ### 🐛 Bug Fixes
 - Fixes `enableTerrain()` (or `terrain: true`) throwing "Style is not done loading." when the map container is resized before the style has loaded
