@@ -439,8 +439,6 @@ export type MapTilerMarkerBaseOptions = Omit<MarkerOptions, "scale" | "opacity" 
   htmlAttributes?: Record<string, number | string>;
   /** 2-D scale of the marker as `[x, y]`. Defaults to `[1, 1]`. */
   scale?: Vector2;
-  /** Initial visibility of the marker. Defaults to `true`. TODO: not implemented yet. */
-  visible?: boolean;
   /** Rendering priority used for collision detection. Accepts a numeric value or a MapLibre-style expression. */
   priority?: number | MarkerPriorityExpression;
   /** Lifecycle animations played as the marker enters, idles on, and exits the map. */

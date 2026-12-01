@@ -9,6 +9,7 @@
 ### 🐛 Bug Fixes
 - Fixes `enableTerrain()` (or `terrain: true`) throwing "Style is not done loading." when the map container is resized before the style has loaded
 - Fixes `enableTerrain()` not enabling terrain when called while a new style set with `setStyle()` is still loading
+- Removes the `Marker` `visible` option from the public types. It was never implemented and had no effect.
 
 ### ⚙️ Others
 - Bumps `maplibre-gl` to 6.16.0.

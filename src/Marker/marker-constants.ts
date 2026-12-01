@@ -111,7 +111,6 @@ export const MAPTILER_BASE_OPTIONS_KEYS = [
   "content",
   "htmlAttributes",
   "scale",
-  "visible",
   "priority",
   "userData",
   "collisionBehaviour",
