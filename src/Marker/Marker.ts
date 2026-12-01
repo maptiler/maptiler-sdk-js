@@ -861,8 +861,7 @@ export class Marker extends MLMarker {
 
   /**
    * Sets the rendering priority.
-   * @param priority - Numeric priority, a MapLibre-style expression, or
-   *   `undefined` to restore DOM-order stacking.
+   * @param priority - Numeric priority, or `undefined` to restore DOM-order stacking.
    */
   setPriority(priority: MapTilerMarkerOptions["priority"]) {
     this.setProp("priority", priority);

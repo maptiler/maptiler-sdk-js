@@ -90,9 +90,7 @@ const EMPTY_MARKER_SET: ReadonlySet<Marker> = new Set();
 
 /** Numeric priority for behaviour resolution. */
 function numericPriority(marker: Marker): number {
-  const priority = marker.getPriority();
-  // TODO: evaluate MapLibre-style priority expressions
-  return typeof priority === "number" ? priority : 0;
+  return marker.getPriority() ?? 0;
 }
 
 /**

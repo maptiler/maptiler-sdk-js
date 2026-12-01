@@ -9,6 +9,7 @@
 ### 🐛 Bug Fixes
 - Fixes `enableTerrain()` (or `terrain: true`) throwing "Style is not done loading." when the map container is resized before the style has loaded
 - Fixes `enableTerrain()` not enabling terrain when called while a new style set with `setStyle()` is still loading
+- Types `Marker` `priority` as a number only and removes the `MarkerPriorityExpression` type. Expression priorities were never evaluated and counted as `0`.
 
 ### ⚙️ Others
 - Bumps `maplibre-gl` to 6.16.0.
