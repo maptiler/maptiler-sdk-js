@@ -9,6 +9,7 @@
 ### 🐛 Bug Fixes
 - Fixes `enableTerrain()` (or `terrain: true`) throwing "Style is not done loading." when the map container is resized before the style has loaded
 - Fixes `enableTerrain()` not enabling terrain when called while a new style set with `setStyle()` is still loading
+- Fixes `Marker`s with a custom `element` getting the default `maptiler` shape's inverted colours. Unless set, `--marker-inner-color`, `--marker-outer-color` and `--marker-content-color` now follow the ordinary palette (inner = fill, outer = body or border).
 
 ### ⚙️ Others
 - Bumps `maplibre-gl` to 6.16.0.
