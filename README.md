@@ -1636,9 +1636,10 @@ getAdaptiveColorsForStyle("streets-v4-dark").primary; // "#4D97FF"
 
 The old part names (`innerColor`, `outerColor`, `contentColor`, `outlineColor`) are still returned but deprecated.
 
-Instead of text, a marker can show an image, or any HTML or SVG element, for example one managed by React:
+Instead of text, a marker can show a built-in icon, an image, or any HTML or SVG element, for example one managed by React:
 
 ```ts
+new Marker({ icon: "cafe" });
 new Marker({ url: "https://example.com/icon.svg" });
 new Marker({ element: myElement });
 ```
