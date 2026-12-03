@@ -125,7 +125,7 @@ export class Marker extends MLMarker {
   /** Current values of all element-affecting properties. Written only via {@link setProp}. */
   private readonly props: MapTilerMarkerElementProps;
 
-  /** Whether the shape anchor offset is auto-managed — `false` with an explicit `offset` or custom `element`. */
+  /** Whether the shape anchor offset is auto-managed — `false` with an explicit `offset`, an explicit `anchor` or a custom `element`. */
   private readonly managesOffset: boolean;
 
   /** The DOM element **/
@@ -234,10 +234,13 @@ export class Marker extends MLMarker {
   constructor(options?: MapTilerMarkerSVGOptions);
   constructor(options: MapTilerMarkerOptions = {}) {
     const sizeKey = options.size ?? DEFAULT_SIZE;
+    // the automatic offset puts a built-in shape's tip on the lngLat, assuming the default `center` anchor.
+    // None with an explicit offset, an explicit anchor (which then places the box, as with a MapLibre
+    // marker), or a custom element (its geometry is unknown)
+    const managesOffset = !options.offset && !options.anchor && !options.element;
     const superOptions = {
       ...omit(options, MAPTILER_BASE_OPTIONS_KEYS),
-      // custom-element markers get no automatic offset — their geometry is unknown
-      offset: options.offset ?? (options.element ? undefined : getShapeAnchorOffset(options.shape ?? DEFAULT_SHAPE, sizeKey)),
+      offset: options.offset ?? (managesOffset ? getShapeAnchorOffset(options.shape ?? DEFAULT_SHAPE, sizeKey) : undefined),
     } as MarkerOptions;
 
     const element = options.element ?? createMarkerElement(options);
@@ -263,7 +266,7 @@ export class Marker extends MLMarker {
       element.style.opacity = "0";
     }
 
-    this.managesOffset = !options.offset && !options.element;
+    this.managesOffset = managesOffset;
 
     this.props = {
       shape: options.shape,
@@ -370,7 +373,7 @@ export class Marker extends MLMarker {
     return this;
   }
 
-  /** Recomputes the shape anchor offset so the shape's tip stays on the lngLat. No-op with an explicit `offset` or custom `element`. */
+  /** Recomputes the shape anchor offset so the shape's tip stays on the lngLat. No-op with an explicit `offset`, an explicit `anchor` or a custom `element`. */
   private applyShapeAnchorOffset(): void {
     if (!this.managesOffset) return;
     if (this.minimizedApplied) return;
