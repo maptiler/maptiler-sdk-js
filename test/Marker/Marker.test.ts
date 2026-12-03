@@ -79,6 +79,18 @@ describe("Marker constructor", () => {
     void marker;
   });
 
+  it("gives a custom element the ordinary (non-inverted) default colours, not the maptiler shape's", () => {
+    const el = document.createElement("div");
+    const marker = new Marker({ element: el });
+    const { innerColor, outerColor, contentColor } = ADAPTIVE_COLORS.base;
+    expect(el.style.getPropertyValue("--marker-inner-color")).toBe(innerColor);
+    expect(el.style.getPropertyValue("--marker-outer-color")).toBe(outerColor);
+    expect(el.style.getPropertyValue("--marker-content-color")).toBe(contentColor);
+    expect(marker.getInnerColor()).toBe(innerColor);
+    expect(marker.getOuterColor()).toBe(outerColor);
+    expect(marker.getContentColor()).toBe(contentColor);
+  });
+
   it("masks opacity to 0 when an enter animation is configured", () => {
     const marker = new Marker({ animations: { enter: { preset: "fade" } } });
     expect(marker.getElement().style.opacity).toBe("0");

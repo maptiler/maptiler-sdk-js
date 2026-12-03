@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MapTiler E2E Markers</title>
+  <style>
+    #map {
+      width: 100vw;
+      height: 100vh;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    /* custom element marker, drawn from the colour variables the marker sets on it */
+    .element-marker {
+      box-sizing: border-box;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 4px solid var(--marker-outer-color);
+      background: var(--marker-inner-color);
+      color: var(--marker-content-color);
+      font: 600 14px/24px sans-serif;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script type="module" src="/src/markers.ts"></script>
+</body>
+</html>
