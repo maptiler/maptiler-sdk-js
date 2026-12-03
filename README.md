@@ -1625,14 +1625,16 @@ marker.setInnerColor("#ff5a1f");
 marker.setInnerColor(undefined); // back to the style's colour
 ```
 
-To match other UI to these colours, read them with `map.getAdaptiveColorsForCurrentStyle()`, or with `getAdaptiveColorsForStyle()` for any style id:
+To match other UI to these colours, read the style's colours with `map.getAdaptiveColorsForCurrentStyle()`, or with `getAdaptiveColorsForStyle()` for any style id. They are named by role: `primary` (the accent), `secondary` (the surface paired with it), `tertiary` (text and icons on `primary`) and `outline`. Ordinary shapes use `primary` for the inner fill and `secondary` for the body. The default `maptiler` shape swaps them.
 
 ```ts
 import { getAdaptiveColorsForStyle } from "@maptiler/sdk";
 
-const { innerColor, outerColor } = map.getAdaptiveColorsForCurrentStyle();
-getAdaptiveColorsForStyle("streets-v4-dark").innerColor; // "#4D97FF"
+const { primary, secondary } = map.getAdaptiveColorsForCurrentStyle();
+getAdaptiveColorsForStyle("streets-v4-dark").primary; // "#4D97FF"
 ```
+
+The old part names (`innerColor`, `outerColor`, `contentColor`, `outlineColor`) are still returned but deprecated.
 
 Instead of text, a marker can show a built-in icon, an image, or any HTML or SVG element, for example one managed by React:
 

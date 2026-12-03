@@ -1528,14 +1528,15 @@ export class Map extends MapMLGL {
   }
 
   /**
-   * Returns the default (adaptive) colours for the current style — the colours
-   * markers fall back to when none are set. Resolved from {@link getStyleId},
-   * or the stylesheet's `id` when that's `undefined`; unknown styles resolve to
-   * the `base` colours.
+   * Returns the default (adaptive) colours for the current style, by role
+   * (`primary`, `secondary`, `tertiary`, `outline`) — the colours markers
+   * fall back to when none are set, and that other UI can use to match them.
+   * Resolved from {@link getStyleId}, or the stylesheet's `id` when that's
+   * `undefined`; unknown styles resolve to the `base` colours.
    * @returns The current style's colour set. The object is frozen and shared, so spread it to modify a copy.
    * @example
    * ```ts
-   * const { innerColor, outerColor } = map.getAdaptiveColorsForCurrentStyle();
+   * const { primary, secondary } = map.getAdaptiveColorsForCurrentStyle();
    * ```
    */
   getAdaptiveColorsForCurrentStyle(): AdaptiveColorSet {

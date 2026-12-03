@@ -46,8 +46,7 @@ import {
   releaseCollisionFadeClass,
 } from "./marker-dom-utils";
 import { SHAPES, getShapeAnchorOffset } from "./marker-svg-config";
-import type { AdaptiveColorSet } from "../adaptive-colors";
-import { getAdaptiveColors } from "./marker-adaptive-colors";
+import { getAdaptiveColors, type MarkerColorSet } from "./marker-adaptive-colors";
 import { MarkerManager } from "./MarkerManager";
 import type { MarkerFootprint } from "./collision-helpers";
 import { flattenUIStates } from "./marker-state-helpers";
@@ -419,7 +418,7 @@ export class Marker extends MLMarker {
   }
 
   /** Sets one colour prop; `undefined` returns it to its map-style default (resolved at flush time, so nothing to transition to). */
-  private setColorProp(prop: keyof AdaptiveColorSet, color: string | undefined): void {
+  private setColorProp(prop: keyof MarkerColorSet, color: string | undefined): void {
     if (color === undefined) {
       this.cancelTransition(prop);
       this.setProp(prop, undefined);
@@ -431,7 +430,7 @@ export class Marker extends MLMarker {
   }
 
   /** A colour prop's value in effect — the explicit one, else the default for the map's style (and shape — none for a custom element). */
-  private getEffectiveColor(prop: keyof AdaptiveColorSet): string {
+  private getEffectiveColor(prop: keyof MarkerColorSet): string {
     const shape = this.options.element ? this.props.shape : (this.props.shape ?? DEFAULT_SHAPE);
     return this.props[prop] ?? getAdaptiveColors(this.getCurrentStyleId() ?? "", shape)[prop];
   }
