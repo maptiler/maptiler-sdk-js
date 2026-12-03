@@ -39,6 +39,24 @@ describe("Marker constructor", () => {
     expect(offset.y).toBeLessThan(0);
   });
 
+  it("does not auto-manage offset when an explicit anchor is given, so the anchor places the marker's box", () => {
+    for (const anchor of ["bottom", "center", "top-left"] as const) {
+      const marker = new Marker({ shape: "maptiler", size: "l", anchor });
+      const offset = marker.getOffset();
+      expect(offset.x).toBe(0);
+      expect(offset.y).toBe(0);
+    }
+  });
+
+  it("keeps the offset at zero with an explicit anchor when the shape or size changes", () => {
+    const marker = new Marker({ shape: "circle", size: "m", anchor: "bottom" });
+    marker.setShape("bubble-square");
+    marker.setSize("l");
+    const offset = marker.getOffset();
+    expect(offset.x).toBe(0);
+    expect(offset.y).toBe(0);
+  });
+
   it("does not auto-manage offset when an explicit offset is given", () => {
     const marker = new Marker({ offset: [5, 5] });
     const offset = marker.getOffset();
