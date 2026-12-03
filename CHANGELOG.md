@@ -10,6 +10,7 @@
 - Fixes `enableTerrain()` (or `terrain: true`) throwing "Style is not done loading." when the map container is resized before the style has loaded
 - Fixes `enableTerrain()` not enabling terrain when called while a new style set with `setStyle()` is still loading
 - Fixes `anchor` on `Marker`s with a built-in shape: the automatic offset that puts the shape's tip on the coordinate was added on top of the anchor, so `anchor: "bottom"` lifted the tip by half the marker's height. An explicit `anchor` now turns the automatic offset off, as an explicit `offset` does, and places the marker's box like a MapLibre marker.
+- Removes the `Marker` `visible` option from the public types. It was never implemented and had no effect.
 - Fixes `Marker`s with a custom `element` getting the default `maptiler` shape's inverted colours. Unless set, `--marker-inner-color`, `--marker-outer-color` and `--marker-content-color` now follow the ordinary palette (inner = fill, outer = body or border).
 
 ### ⚙️ Others
