@@ -11,6 +11,7 @@ export default defineConfig({
         haloSpace: 'public/haloSpace.html',
         imageViewer: 'public/imageViewer.html',
         languageExpressions: 'public/languageExpressions.html',
+        markers: 'public/markers.html',
       },
     },
   },
