@@ -87,7 +87,8 @@ export default defineConfig({
    */
   webServer: {
     command: 'npx tsc --project ./e2e && npx vite -c vite.config-e2e.ts --port 5173 --strictPort',
-    url: 'http://localhost:5173',
+    // a fixture page: the e2e root has no index.html, so `/` is a 404, which Playwright never counts as up
+    url: 'http://localhost:5173/mapLoad.html',
     env: { NODE_ENV: process.env.CI ? 'production' : 'development' },
     reuseExistingServer: !process.env.CI,
     timeout: 5 * 60 * 1000,
