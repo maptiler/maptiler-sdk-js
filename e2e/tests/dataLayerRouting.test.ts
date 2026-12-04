@@ -17,7 +17,11 @@ const COLOR_TOLERANCE = 16;
 const RED: Rgb = [255, 0, 0];
 const BLUE: Rgb = [0, 0, 255];
 
-/** Where every layer in these tests draws its point, at the centre of the map. */
+/**
+ * Where every layer in these tests draws its point, at the centre of the map. The PointLayers turn
+ * off `zoomCompensation`, so their radius is in pixels: scaled down at the fixture's zoom 3 it would
+ * be about 1px, and the colour at the point a blend of the layer and whatever is beneath it.
+ */
 const POINT: [number, number] = [0, 0];
 
 /** Loads the fixture in Mercator, as on the mock style's globe a point's screen position and draw order are less predictable. */
@@ -44,7 +48,7 @@ async function addLayers(page: Page, { plainBeforeId }: { plainBeforeId?: string
       const PointLayer = window.__pageObjects.PointLayer as typeof PointLayerClass;
       const data = { type: "FeatureCollection" as const, features: [{ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates: point } }] };
 
-      const points = new PointLayer({ id: "points", data, style: { color: "#ff0000", radius: 15 } });
+      const points = new PointLayer({ id: "points", data, style: { color: "#ff0000", radius: 15, zoomCompensation: false } });
       window.__pageObjects.points = points;
       map.addLayer(points);
       map.addSource("plain", { type: "geojson", data });
@@ -153,8 +157,8 @@ test.describe("Data layer routing on a real map", () => {
       const PointLayer = window.__pageObjects.PointLayer as typeof PointLayerClass;
       const data = { type: "FeatureCollection" as const, features: [{ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates: point } }] };
 
-      const above = new PointLayer({ id: "above", data, style: { color: "#ff0000", radius: 15 } });
-      const below = new PointLayer({ id: "below", data, style: { color: "#0000ff", radius: 30 } });
+      const above = new PointLayer({ id: "above", data, style: { color: "#ff0000", radius: 15, zoomCompensation: false } });
+      const below = new PointLayer({ id: "below", data, style: { color: "#0000ff", radius: 30, zoomCompensation: false } });
       map.addLayer(above);
       map.addLayer(below, "above");
       await new Promise((resolve) => map.once("idle", resolve));
