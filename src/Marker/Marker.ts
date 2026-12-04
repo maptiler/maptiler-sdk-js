@@ -47,8 +47,7 @@ import {
   releaseCollisionFadeClass,
 } from "./marker-dom-utils";
 import { SHAPES, getShapeAnchorOffset } from "./marker-svg-config";
-import type { AdaptiveColorSet } from "../adaptive-colors";
-import { getAdaptiveColors } from "./marker-adaptive-colors";
+import { getAdaptiveColors, type MarkerColorSet } from "./marker-adaptive-colors";
 import { MarkerManager } from "./MarkerManager";
 import type { MarkerFootprint } from "./collision-helpers";
 import { flattenUIStates } from "./marker-state-helpers";
@@ -126,7 +125,7 @@ export class Marker extends MLMarker {
   /** Current values of all element-affecting properties. Written only via {@link setProp}. */
   private readonly props: MapTilerMarkerElementProps;
 
-  /** Whether the shape anchor offset is auto-managed — `false` with an explicit `offset` or custom `element`. */
+  /** Whether the shape anchor offset is auto-managed — `false` with an explicit `offset`, an explicit `anchor` or a custom `element`. */
   private readonly managesOffset: boolean;
 
   /** The DOM element **/
@@ -235,10 +234,13 @@ export class Marker extends MLMarker {
   constructor(options?: MapTilerMarkerSVGOptions);
   constructor(options: MapTilerMarkerOptions = {}) {
     const sizeKey = options.size ?? DEFAULT_SIZE;
+    // the automatic offset puts a built-in shape's tip on the lngLat, assuming the default `center` anchor.
+    // None with an explicit offset, an explicit anchor (which then places the box, as with a MapLibre
+    // marker), or a custom element (its geometry is unknown)
+    const managesOffset = !options.offset && !options.anchor && !options.element;
     const superOptions = {
       ...omit(options, MAPTILER_BASE_OPTIONS_KEYS),
-      // custom-element markers get no automatic offset — their geometry is unknown
-      offset: options.offset ?? (options.element ? undefined : getShapeAnchorOffset(options.shape ?? DEFAULT_SHAPE, sizeKey)),
+      offset: options.offset ?? (managesOffset ? getShapeAnchorOffset(options.shape ?? DEFAULT_SHAPE, sizeKey) : undefined),
     } as MarkerOptions;
 
     const element = options.element ?? createMarkerElement(options);
@@ -264,7 +266,7 @@ export class Marker extends MLMarker {
       element.style.opacity = "0";
     }
 
-    this.managesOffset = !options.offset && !options.element;
+    this.managesOffset = managesOffset;
 
     this.props = {
       shape: options.shape,
@@ -371,7 +373,7 @@ export class Marker extends MLMarker {
     return this;
   }
 
-  /** Recomputes the shape anchor offset so the shape's tip stays on the lngLat. No-op with an explicit `offset` or custom `element`. */
+  /** Recomputes the shape anchor offset so the shape's tip stays on the lngLat. No-op with an explicit `offset`, an explicit `anchor` or a custom `element`. */
   private applyShapeAnchorOffset(): void {
     if (!this.managesOffset) return;
     if (this.minimizedApplied) return;
@@ -417,7 +419,7 @@ export class Marker extends MLMarker {
   }
 
   /** Sets one colour prop; `undefined` returns it to its map-style default (resolved at flush time, so nothing to transition to). */
-  private setColorProp(prop: keyof AdaptiveColorSet, color: string | undefined): void {
+  private setColorProp(prop: keyof MarkerColorSet, color: string | undefined): void {
     if (color === undefined) {
       this.cancelTransition(prop);
       this.setProp(prop, undefined);
@@ -429,7 +431,7 @@ export class Marker extends MLMarker {
   }
 
   /** A colour prop's value in effect — the explicit one, else the default for the map's style (and shape — none for a custom element). */
-  private getEffectiveColor(prop: keyof AdaptiveColorSet): string {
+  private getEffectiveColor(prop: keyof MarkerColorSet): string {
     const shape = this.options.element ? this.props.shape : (this.props.shape ?? DEFAULT_SHAPE);
     return this.props[prop] ?? getAdaptiveColors(this.getCurrentStyleId() ?? "", shape)[prop];
   }
@@ -863,8 +865,7 @@ export class Marker extends MLMarker {
 
   /**
    * Sets the rendering priority.
-   * @param priority - Numeric priority, a MapLibre-style expression, or
-   *   `undefined` to restore DOM-order stacking.
+   * @param priority - Numeric priority, or `undefined` to restore DOM-order stacking.
    */
   setPriority(priority: MapTilerMarkerOptions["priority"]) {
     this.setProp("priority", priority);

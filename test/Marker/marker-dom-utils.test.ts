@@ -289,17 +289,17 @@ describe("applyMarkerStyleVariables", () => {
   it("sets default colors when none are provided", () => {
     const el = document.createElement("div");
     applyMarkerStyleVariables(el, baseOptions({ shape: "circle" }));
-    expect(el.style.getPropertyValue("--marker-outer-color")).toBe(ADAPTIVE_COLORS.base.outerColor);
-    expect(el.style.getPropertyValue("--marker-inner-color")).toBe(ADAPTIVE_COLORS.base.innerColor);
-    expect(el.style.getPropertyValue("--marker-content-color")).toBe(ADAPTIVE_COLORS.base.contentColor);
+    expect(el.style.getPropertyValue("--marker-outer-color")).toBe(ADAPTIVE_COLORS.base.secondary);
+    expect(el.style.getPropertyValue("--marker-inner-color")).toBe(ADAPTIVE_COLORS.base.primary);
+    expect(el.style.getPropertyValue("--marker-content-color")).toBe(ADAPTIVE_COLORS.base.tertiary);
   });
 
   it("swaps the default colors on the default maptiler shape: blue body, white inner fill, blue mark", () => {
     const el = document.createElement("div");
     applyMarkerStyleVariables(el, baseOptions());
-    expect(el.style.getPropertyValue("--marker-outer-color")).toBe(ADAPTIVE_COLORS.base.innerColor);
-    expect(el.style.getPropertyValue("--marker-inner-color")).toBe(ADAPTIVE_COLORS.base.outerColor);
-    expect(el.style.getPropertyValue("--marker-content-color")).toBe(ADAPTIVE_COLORS.base.innerColor);
+    expect(el.style.getPropertyValue("--marker-outer-color")).toBe(ADAPTIVE_COLORS.base.primary);
+    expect(el.style.getPropertyValue("--marker-inner-color")).toBe(ADAPTIVE_COLORS.base.secondary);
+    expect(el.style.getPropertyValue("--marker-content-color")).toBe(ADAPTIVE_COLORS.base.primary);
   });
 
   it("uses explicit outer/inner/content/outline colors when given", () => {
@@ -314,7 +314,7 @@ describe("applyMarkerStyleVariables", () => {
   it("defaults outline color to the base default", () => {
     const el = document.createElement("div");
     applyMarkerStyleVariables(el, baseOptions());
-    expect(el.style.getPropertyValue("--marker-outline-color")).toBe(ADAPTIVE_COLORS.base.outlineColor);
+    expect(el.style.getPropertyValue("--marker-outline-color")).toBe(ADAPTIVE_COLORS.base.outline);
   });
 
   it("uses an explicit innerColor over the map-style default", () => {
@@ -399,7 +399,7 @@ describe("updateMarkerElement", () => {
     expect(wrapper.style.getPropertyValue("--marker-outer-color")).toBe(expected.outerColor);
     expect(wrapper.style.getPropertyValue("--marker-inner-color")).toBe(expected.innerColor);
     expect(wrapper.style.getPropertyValue("--marker-content-color")).toBe(expected.contentColor);
-    expect(expected.outerColor).toBe(ADAPTIVE_COLORS["streets-dark"]?.innerColor);
+    expect(expected.outerColor).toBe(ADAPTIVE_COLORS["streets-dark"]?.primary);
   });
 
   it("sets and removes the outline stroke-width", () => {

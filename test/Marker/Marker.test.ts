@@ -39,6 +39,24 @@ describe("Marker constructor", () => {
     expect(offset.y).toBeLessThan(0);
   });
 
+  it("does not auto-manage offset when an explicit anchor is given, so the anchor places the marker's box", () => {
+    for (const anchor of ["bottom", "center", "top-left"] as const) {
+      const marker = new Marker({ shape: "maptiler", size: "l", anchor });
+      const offset = marker.getOffset();
+      expect(offset.x).toBe(0);
+      expect(offset.y).toBe(0);
+    }
+  });
+
+  it("keeps the offset at zero with an explicit anchor when the shape or size changes", () => {
+    const marker = new Marker({ shape: "circle", size: "m", anchor: "bottom" });
+    marker.setShape("bubble-square");
+    marker.setSize("l");
+    const offset = marker.getOffset();
+    expect(offset.x).toBe(0);
+    expect(offset.y).toBe(0);
+  });
+
   it("does not auto-manage offset when an explicit offset is given", () => {
     const marker = new Marker({ offset: [5, 5] });
     const offset = marker.getOffset();
@@ -59,6 +77,18 @@ describe("Marker constructor", () => {
     const marker = new Marker({ element: el, outerColor: "red" });
     expect(el.style.getPropertyValue("--marker-outer-color")).toBe("red");
     void marker;
+  });
+
+  it("gives a custom element the ordinary (non-inverted) default colours, not the maptiler shape's", () => {
+    const el = document.createElement("div");
+    const marker = new Marker({ element: el });
+    const { primary, secondary, tertiary } = ADAPTIVE_COLORS.base;
+    expect(el.style.getPropertyValue("--marker-inner-color")).toBe(primary);
+    expect(el.style.getPropertyValue("--marker-outer-color")).toBe(secondary);
+    expect(el.style.getPropertyValue("--marker-content-color")).toBe(tertiary);
+    expect(marker.getInnerColor()).toBe(primary);
+    expect(marker.getOuterColor()).toBe(secondary);
+    expect(marker.getContentColor()).toBe(tertiary);
   });
 
   it("masks opacity to 0 when an enter animation is configured", () => {
@@ -169,28 +199,28 @@ describe("setInnerColor / getInnerColor", () => {
   it("setInnerColor(undefined) returns to the map-style default", () => {
     const marker = new Marker({ shape: "circle", innerColor: "purple" });
     marker.setInnerColor(undefined);
-    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.innerColor);
+    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.primary);
   });
 
   it("getInnerColor returns the base default when innerColor is not set and the marker has no map", () => {
     const marker = new Marker({ shape: "circle" });
-    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.innerColor);
+    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.primary);
   });
 
   it("the default maptiler marker is blue outside and on the mark, white inside", () => {
     const marker = new Marker({});
-    expect(marker.getOuterColor()).toBe(ADAPTIVE_COLORS.base.innerColor);
-    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.outerColor);
-    expect(marker.getContentColor()).toBe(ADAPTIVE_COLORS.base.innerColor);
+    expect(marker.getOuterColor()).toBe(ADAPTIVE_COLORS.base.primary);
+    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.secondary);
+    expect(marker.getContentColor()).toBe(ADAPTIVE_COLORS.base.primary);
   });
 
   it("unset colours follow the shape when it changes; explicit ones stay", () => {
     const marker = new Marker({ shape: "circle", outerColor: "red" });
     marker.setShape("maptiler");
-    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.outerColor);
+    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.secondary);
     expect(marker.getOuterColor()).toBe("red");
     marker.setShape("square");
-    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.innerColor);
+    expect(marker.getInnerColor()).toBe(ADAPTIVE_COLORS.base.primary);
   });
 });
 

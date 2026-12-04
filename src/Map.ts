@@ -43,13 +43,13 @@ import type { ReferenceMapStyle, MapStyleVariant } from "@maptiler/client";
 import { config, MAPTILER_SESSION_ID, type SdkConfig } from "./config";
 import { defaults } from "./constants/defaults";
 import { MaptilerLogoControl } from "./controls/MaptilerLogoControl";
-import { checkNamePattern, combineTransformRequest, computeLabelsLocalizationMetrics, displayNoWebGlWarning, replaceLanguage } from "./tools";
+import { checkNamePattern, combineTransformRequest, computeLabelsLocalizationMetrics, displayNoWebGlWarning, replaceLanguage, replaceLanguageInExpression } from "./tools";
 import { getBrowserLanguage, Language, type LanguageInfo } from "./language";
 import { styleToStyle, styleToStyleId } from "./mapstyle";
 import { getAdaptiveColorsForStyle, type AdaptiveColorSet } from "./adaptive-colors";
 import { MaptilerTerrainControl } from "./controls/MaptilerTerrainControl";
 import { MaptilerNavigationControl } from "./controls/MaptilerNavigationControl";
-import { MapStyle, geolocation, getLanguageInfoFromFlag, toLanguageInfo } from "@maptiler/client";
+import { defaultMapStyle, geolocation, getLanguageInfoFromFlag, toLanguageInfo } from "@maptiler/client";
 import { MaptilerGeolocateControl } from "./controls/MaptilerGeolocateControl";
 import { MaptilerExternalControlType, MaptilerExternalControl } from "./controls/MaptilerExternalControl";
 
@@ -176,8 +176,8 @@ export type MapOptions = Omit<MapOptionsML, "style" | "maplibreLogo" | "attribut
   /**
    * Style of the map. Can be:
    * - a full style URL (possibly with API key)
-   * - a shorthand with only the MapTIler style name (eg. `"streets-v2"`)
-   * - a longer form with the prefix `"maptiler://"` (eg. `"maptiler://streets-v2"`)
+   * - a shorthand with only the MapTIler style name (eg. `"streets-v4"`)
+   * - a longer form with the prefix `"maptiler://"` (eg. `"maptiler://streets-v4"`)
    */
   style?: ReferenceMapStyle | MapStyleVariant | StyleSpecification | string;
 
@@ -728,7 +728,7 @@ export class Map extends MapMLGL {
     }
 
     const { style, requiresUrlMonitoring, isFallback } = styleToStyle(options.style);
-    if (isFallback) {
+    if (isFallback && options.style) {
       console.warn(
         "Invalid style. A style must be a valid URL to a style.json, a JSON string representing a valid StyleSpecification or a valid StyleSpecification object. Fallback to default MapTiler style.",
       );
@@ -797,8 +797,8 @@ export class Map extends MapMLGL {
       // Loading a new style failed. If a style is not already in place,
       // the default one is loaded instead + warning in console
       if (!this.getStyle()) {
-        this.setStyle(MapStyle.STREETS);
-        warning += `Loading default MapTiler Cloud style "${MapStyle.STREETS.getDefaultVariant().getId()}" as a fallback.`;
+        this.setStyle(defaultMapStyle);
+        warning += `Loading default MapTiler Cloud style "${defaultMapStyle.getDefaultVariant().getId()}" as a fallback.`;
       } else {
         warning += " Leaving the style as is.";
       }
@@ -1370,8 +1370,8 @@ export class Map extends MapMLGL {
    * Update the style of the map.
    * Can be:
    * - a full style URL (possibly with API key)
-   * - a shorthand with only the MapTIler style name (eg. `"streets-v2"`)
-   * - a longer form with the prefix `"maptiler://"` (eg. `"maptiler://streets-v2"`)
+   * - a shorthand with only the MapTIler style name (eg. `"streets-v4"`)
+   * - a longer form with the prefix `"maptiler://"` (eg. `"maptiler://streets-v4"`)
    */
   override setStyle(
     style: null | ReferenceMapStyle | MapStyleVariant | StyleSpecification | StyleSpecificationWithMetaData | string,
@@ -1612,14 +1612,15 @@ export class Map extends MapMLGL {
   }
 
   /**
-   * Returns the default (adaptive) colours for the current style — the colours
-   * markers fall back to when none are set. Resolved from {@link getStyleId},
-   * or the stylesheet's `id` when that's `undefined`; unknown styles resolve to
-   * the `base` colours.
+   * Returns the default (adaptive) colours for the current style, by role
+   * (`primary`, `secondary`, `tertiary`, `outline`) — the colours markers
+   * fall back to when none are set, and that other UI can use to match them.
+   * Resolved from {@link getStyleId}, or the stylesheet's `id` when that's
+   * `undefined`; unknown styles resolve to the `base` colours.
    * @returns The current style's colour set. The object is frozen and shared, so spread it to modify a copy.
    * @example
    * ```ts
-   * const { innerColor, outerColor } = map.getAdaptiveColorsForCurrentStyle();
+   * const { primary, secondary } = map.getAdaptiveColorsForCurrentStyle();
    * ```
    */
   getAdaptiveColorsForCurrentStyle(): AdaptiveColorSet {
@@ -1989,6 +1990,11 @@ export class Map extends MapMLGL {
       languageReplacementExpression = ["coalesce", ["get", langStr], ["get", Language.LOCAL.flag]];
     }
 
+    // The language expression for a name inside a text-field expression (e.g. in a `concat`),
+    // where the two-language `format` of the visitor modes isn't valid
+    const languageStringExpression: ExpressionSpecification =
+      langStr === Language.LOCAL.flag ? ["get", Language.LOCAL.flag] : ["coalesce", ["get", langStr], ["get", Language.LOCAL.flag]];
+
     const { layers } = this.getStyle();
 
     // True if it's the first time the language is updated for the current style
@@ -2075,10 +2081,11 @@ export class Map extends MapMLGL {
 
       // The value of text-field is an object
       else {
-        // Check if the original expression references "name" fields
-        const originalStr = JSON.stringify(textFieldLayoutProp);
-        if (originalStr.includes('"name"') || originalStr.includes('"name:')) {
-          this.setLayoutProperty(id, "text-field", languageReplacementExpression);
+        // Only the name lookups are replaced, the rest of the expression (elevations, codes, zoom steps...) is kept
+        const localizedTextField = replaceLanguageInExpression(textFieldLayoutProp, languageReplacementExpression, languageStringExpression);
+        // Compared with the current value, which can be from a previous language change
+        if (JSON.stringify(localizedTextField) !== JSON.stringify(this.getLayoutProperty(id, "text-field"))) {
+          this.setLayoutProperty(id, "text-field", localizedTextField);
         }
       }
     }
@@ -2247,11 +2254,13 @@ export class Map extends MapMLGL {
         addTerrain();
       };
 
-      this.once(this.style._loaded ? "render" : "load", () => {
-        checkSourceAndAddTerrain();
-      });
-
-      this.once("moveend", () => {
+      // The terrain source can only be added once the style is loaded:
+      // - style already loaded (e.g. map busy with a camera animation): on the next render
+      // - otherwise: on "style.load", which fires for every style load, unlike "load",
+      //   which fires once per map and would never come during a later setStyle.
+      // Do not listen to camera events here: MapLibre fires "moveend" on resize,
+      // which can happen before the style is loaded and make addSource throw.
+      this.once(this.style._loaded ? "render" : "style.load", () => {
         checkSourceAndAddTerrain();
       });
     }

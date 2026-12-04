@@ -1,28 +1,26 @@
 # MapTiler SDK Changelog
 
+
 ## NEXT
-### ⚠️ Breaking changes
-- Upgrades MapLibre GL JS to v6, which is ESM-only. See the [MapLibre changelog](https://github.com/maplibre/maplibre-gl-js/blob/main/CHANGELOG.md) for changes to the MapLibre API itself.
-- The MapLibre worker is now loaded from a separate file, which most bundlers do not emit on their own:
-  - The npm (ES) build loads the worker matching its version from the MapTiler CDN by default, unless a worker URL has already been set with `setWorkerUrl`. Sites with a Content Security Policy need `worker-src 'self' blob: https://cdn.maptiler.com`.
-  - The UMD build ships `maplibre-gl-worker.mjs` and `maplibre-gl-shared.mjs` next to `maptiler-sdk.umd.min.js`. When self-hosting the UMD bundle, these files must be served alongside it.
-- The `rtlTextPlugin` map option has been removed. MapLibre now shapes right-to-left text natively. `setRTLTextPlugin` is still re-exported for custom plugins, but is deprecated by MapLibre.
-- The deprecated internal MapLibre types previously re-exported from `ml-types` have been removed from the public API.
-- MapLibre classes (`Popup`, `GeolocateControl`, sources, controls, handlers, etc.) are now re-exported directly from MapLibre instead of through SDK wrapper classes. The SDK `Map` is accepted by them as is.
-- `Marker` is now the new MapTiler marker (see below). The plain MapLibre marker is still available as `MarkerMLGL`. Coming from the MapLibre marker:
-  - The `color` option is replaced by `innerColor`, `outerColor`, `contentColor` and `outlineColor`.
-  - `scale` is a 2D vector, `[x, y]`.
-  - `marker.addTo(map)` is deprecated in favour of `map.addMarker(marker)`.
-- `MaptilerGeolocateControl` now fires a MapLibre `GeolocateEvent` instead of a DOM `Event` for `trackuserlocationend`.
 
 ### ✨ Features and improvements
-- Introduces MapTiler Markers: a new `Marker` designed for MapTiler maps, built on the MapLibre marker.
-  - Built-in shapes and sizes, with text, image or custom HTML content.
-  - Colours that adapt to the active MapTiler style and update when the style changes.
-  - Collision handling: overlapping markers can stay visible, hide, or shrink to a dot behind higher-priority markers.
-  - Hover, focus, press and drag states, smooth transitions when properties change, and enter, idle and exit animations.
-  - Experimental altitude: raise markers above the ground or sea level, with an optional line down to the ground.
-  - Markers are managed through the map with `map.addMarker()`, `map.getMarker()` and `map.removeMarker()`.
+- Adds cropping the image of `ImageViewer` with a cutline: a polygon on the image, in image pixels. The outside of the cutline can be hidden or have overlay.
+- `getAdaptiveColorsForStyle()` and `map.getAdaptiveColorsForCurrentStyle()` now name the style's colours by role: `primary`, `secondary`, `tertiary` and `outline`. The marker-part names `innerColor`, `outerColor`, `contentColor` and `outlineColor` are still returned but deprecated, as the default `maptiler` marker uses the colours the other way round.
+
+### 🐛 Bug Fixes
+- Fixes `enableTerrain()` (or `terrain: true`) throwing "Style is not done loading." when the map container is resized before the style has loaded
+- Fixes `enableTerrain()` not enabling terrain when called while a new style set with `setStyle()` is still loading
+- Fixes `anchor` on `Marker`s with a built-in shape: the automatic offset that puts the shape's tip on the coordinate was added on top of the anchor, so `anchor: "bottom"` lifted the tip by half the marker's height. An explicit `anchor` now turns the automatic offset off, as an explicit `offset` does, and places the marker's box like a MapLibre marker.
+- Removes the `Marker` `visible` option from the public types. It was never implemented and had no effect.
+- Fixes `Marker`s with a custom `element` getting the default `maptiler` shape's inverted colours. Unless set, `--marker-inner-color`, `--marker-outer-color` and `--marker-content-color` now follow the ordinary palette (inner = fill, outer = body or border).
+- Types `Marker` `priority` as a number only and removes the `MarkerPriorityExpression` type. Expression priorities were never evaluated and counted as `0`.
+
+### ⚙️ Others
+- Bumps `maplibre-gl` to 6.16.0.
+
+## 5.1.0
+
+### ✨ Features and improvements
 - Introduces `PointLayer`, a stateful layer of points and the successor to `helpers.addPoint`. It's added with `map.addLayer()`, and its data, style, visibility and zoom range can be changed after it's added, applied together once per frame. It survives `map.setStyle()`.
   - `circles` mode draws GL circles, with the style options and defaults of `addPoint` under the data layers' shared names (`color`, `radius`, `minRadius`, `maxRadius`, `opacity`). `color` is required, and `color`, `radius` and `opacity` also take MapLibre expressions. Labels too big for their circle are hidden.
   - Draws Point and MultiPoint features only.
@@ -46,6 +44,35 @@
 - Data layers fire `stylechange`, `zoomrangechange` and `visibilitychange` once a change shows on the map, `add` and `remove` when added to or removed from a map, and `move` when moved.
 - `map.moveLayer()` moves a data layer together with the style layers it draws through, and a layer added or moved before a data layer goes beneath all of them.
 - Adds `map.addMissingStyleImageResolver()` and `map.removeMissingStyleImageResolver()`, so several missing-image resolvers can run side by side. A resolver set with `setMissingStyleImageResolver()` is tried after them, rather than replacing them.
+
+### ⚙️ Others
+- Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.
+
+## 5.0.0
+
+### ⚠️ Breaking changes
+- Upgrades MapLibre GL JS to v6, which is ESM-only. See the [MapLibre changelog](https://github.com/maplibre/maplibre-gl-js/blob/main/CHANGELOG.md) for changes to the MapLibre API itself.
+- The MapLibre worker is now loaded from a separate file, which most bundlers do not emit on their own:
+  - The npm (ES) build loads the worker matching its version from the MapTiler CDN by default, unless a worker URL has already been set with `setWorkerUrl`. Sites with a Content Security Policy need `worker-src 'self' blob: https://cdn.maptiler.com`.
+  - The UMD build ships `maplibre-gl-worker.mjs` and `maplibre-gl-shared.mjs` next to `maptiler-sdk.umd.min.js`. When self-hosting the UMD bundle, these files must be served alongside it.
+- The `rtlTextPlugin` map option has been removed. MapLibre now shapes right-to-left text natively. `setRTLTextPlugin` is still re-exported for custom plugins, but is deprecated by MapLibre.
+- The deprecated internal MapLibre types previously re-exported from `ml-types` have been removed from the public API.
+- MapLibre classes (`Popup`, `GeolocateControl`, sources, controls, handlers, etc.) are now re-exported directly from MapLibre instead of through SDK wrapper classes. The SDK `Map` is accepted by them as is.
+- `Marker` is now the new MapTiler marker (see below). The plain MapLibre marker is still available as `MarkerMLGL`. Coming from the MapLibre marker:
+  - The `color` option is replaced by `innerColor`, `outerColor`, `contentColor` and `outlineColor`.
+  - `scale` is a 2D vector, `[x, y]`.
+  - `marker.addTo(map)` is deprecated in favour of `map.addMarker(marker)`.
+- `MaptilerGeolocateControl` now fires a MapLibre `GeolocateEvent` instead of a DOM `Event` for `trackuserlocationend`.
+
+### ✨ Features and improvements
+- Introduces MapTiler Markers: a new `Marker` designed for MapTiler maps, built on the MapLibre marker.
+  - Built-in shapes and sizes, with text, image or custom HTML content.
+  - Colours that adapt to the active MapTiler style and update when the style changes.
+  - Collision handling: overlapping markers can stay visible, hide, or shrink to a dot behind higher-priority markers.
+  - Hover, focus, press and drag states, smooth transitions when properties change, and enter, idle and exit animations.
+  - Experimental altitude: raise markers above the ground or sea level, with an optional line down to the ground.
+  - Markers are managed through the map with `map.addMarker()`, `map.getMarker()` and `map.removeMarker()`.
+- Adds `getAdaptiveColorsForStyle(styleId)` and `map.getAdaptiveColorsForCurrentStyle()`, returning the default marker colours of a style.
 - Adds bundler helper entry points that set the MapLibre worker URL from a locally bundled worker:
   - `@maptiler/sdk/vite-worker` for Vite
   - `@maptiler/sdk/webpack-worker` for webpack
@@ -56,7 +83,8 @@
   - As with the UMD bundle, sites with a Content Security Policy need `worker-src 'self' blob: https://cdn.maptiler.com`.
 - SDK custom events (e.g. `ready`, `loadWithTerrain`, `projection.change`) are now typed in `on`, `once`, `off` and `fire`. Adds the `MaptilerMapEventType` and `MapEventTypeSDK` types.
 - Events of `CubemapLayer` (`cubemaplayer:*`), `RadialGradientLayer` (`radialgradientlayer:*`) and `ImageViewerMarker` are now typed.
-- Adds Routing API module (directions), including session-based billing
+- Default style is now Streets v4 (`MapStyle.STREETS`). Creating a map without a `style` no longer logs a warning.
+- Adds Routing API module (directions), including session-based billing.
 
 ### 🐛 Bug Fixes
 - Fixes `ImageViewer` event types under MapLibre 6, where listeners typed with `ImageViewerEvent` were rejected by `on`, `once` and `off`.
@@ -69,15 +97,27 @@
 - Moves `eslint-plugin-compat` from `dependencies` to `devDependencies`. It's only used to lint the SDK, but installing the SDK pulled ESLint and its dependencies into consumers' production dependency trees, where `npm audit --omit=dev` reported their advisories ([#392](https://github.com/maptiler/maptiler-sdk-js/issues/392)).
 - Fixes an `error` event, `Cannot remove non-existing layer "Halo Layer"`, fired on map load when a halo is enabled through the `halo` map option or the style metadata.
   - The `Minimap` no longer inherits the parent map's `space` and `halo` options.
+- Fixes `setLanguage` replacing whole `text-field` expressions, which dropped everything but the name from labels, e.g. airport codes (Streets v4), peak elevations (Topo v5, Winter v4) and zoom-dependent label content ([RD-2470](https://maptiler.atlassian.net/browse/RD-2470)).
+  - Only the name lookups (`["get", "name"]`, `["get", "name:xx"]`) of the expression are now replaced, the rest of it is kept.
 
 ### ⚙️ Others
-- Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.
 - Bumps `maplibre-gl` to 6.11.2 and `@maplibre/maplibre-gl-style-spec` to 26.
+- Bumps `@maptiler/client` to 3.3.0.
+- Removes backported sanitization fixes in favour of MapLibre's implementation.
 - Switches internal `maplibre-gl` imports to named imports.
 - Documents worker setup per bundler, CSP requirements, self-hosted UMD worker files and TypeScript `moduleResolution` in the README.
 - Updates dependencies to resolve `npm audit` vulnerabilities, including dev dependency bumps to `vitest` 5, `@vitest/web-worker` 5, `vite-plugin-dts` 5 and `lint-staged` 17.
 - Telemetry now reports the SDK build format (`umd`, `esm-cdn`, `es` or `dev`) as `buildFormat`.
 - Restructures the in-repo demos into short examples grouped by topic, showcases and playgrounds, each with metadata (type, topics, SDK version it was created with and last checked against), listed in a README index generated from the metadata and checked in CI. Their controls use `lil-gui` (new dev dependency), and a console panel shows their console output on the page, both in a column at the top left with the performance stats. They read the MapTiler API key from `VITE_MAPTILER_API_KEY` in a git-ignored `.env.local` file, which the dev server warns about at startup when missing. The `@maptiler/3d` dev dependency, used by a demo only, is removed.
+
+## 4.2.1
+
+### 🐛 Bug Fixes
+- BACKPORT: Fixes attributions not being fully sanitized, which let a style or TileJSON from an untrusted source run scripts or alter the page through its attribution. The attribution sanitizing is ported from MapLibre GL JS v6.16.0.
+  - Removing a dangerous attribute no longer skips the attribute that follows it, which let every second attribute, such as an `onerror` handler or a `javascript:` link, through (fixed in MapLibre GL JS v6.4.1).
+  - Attributions are now sanitized with an allow list of elements, attributes and URL protocols (fixed in MapLibre GL JS v6.11.1).
+  - Each attribution is sanitized on its own, so markup left open in one no longer wraps the others (fixed in MapLibre GL JS v6.12.0).
+  - Applies to the attribution control the map adds by default, as well as to `AttributionControl` and `AttributionControlMLGL`.
 
 ## 4.2.0
 

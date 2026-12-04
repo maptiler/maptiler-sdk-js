@@ -1,7 +1,6 @@
 import type { MapTilerMarkerShape, MarkerStyle } from "./types";
 import { SHAPES, circlePath, getShapeGeometry, type ShapeGeometry, type ShapeSize } from "./marker-svg-config";
-import type { AdaptiveColorSet } from "../adaptive-colors";
-import { getAdaptiveColors } from "./marker-adaptive-colors";
+import { getAdaptiveColors, type MarkerColorSet } from "./marker-adaptive-colors";
 import { MARKER_ICON_VIEWBOX_SIZE, getMarkerIconPath } from "./marker-icons";
 import { fitLabel } from "./marker-text-fit";
 import {
@@ -129,7 +128,7 @@ function getShadow(style: MarkerStyle) {
  * inner fills, then content.
  * @param lineWidth - Outline width in CSS px (the SVG's stroke is non-scaling, and one geometry unit is one px).
  */
-function drawShape(ctx: CanvasRenderingContext2D, shapeKey: MapTilerMarkerShape, sizeKey: ShapeSize, style: MarkerStyle, colors: AdaptiveColorSet, lineWidth: number): void {
+function drawShape(ctx: CanvasRenderingContext2D, shapeKey: MapTilerMarkerShape, sizeKey: ShapeSize, style: MarkerStyle, colors: MarkerColorSet, lineWidth: number): void {
   const geometry = getShapeGeometry(shapeKey, sizeKey);
 
   const outer = new Path2D(geometry.outer);
@@ -198,7 +197,7 @@ function drawIconContent(ctx: CanvasRenderingContext2D, icon: string, geometry: 
  * inside it. Shapes with swapped default colours have the two fills swapped
  * back, as `orientDotColors` does, so the dot keeps the design's ring and centre.
  */
-function drawDot(ctx: CanvasRenderingContext2D, shapeKey: MapTilerMarkerShape, colors: AdaptiveColorSet): void {
+function drawDot(ctx: CanvasRenderingContext2D, shapeKey: MapTilerMarkerShape, colors: MarkerColorSet): void {
   const swapped = INVERTED_COLOR_SHAPES.includes(shapeKey);
   const center = SIZE_PX.xs / 2;
 
@@ -213,7 +212,7 @@ function drawDot(ctx: CanvasRenderingContext2D, shapeKey: MapTilerMarkerShape, c
 //#region Helpers
 
 /** Explicit colours win; unset ones fall back to the style's adaptive defaults for the shape. */
-function resolveColors(style: MarkerStyle, styleId: string, shapeKey: MapTilerMarkerShape): AdaptiveColorSet {
+function resolveColors(style: MarkerStyle, styleId: string, shapeKey: MapTilerMarkerShape): MarkerColorSet {
   const defaults = getAdaptiveColors(styleId, shapeKey);
   return {
     outerColor: style.outerColor ?? defaults.outerColor,
