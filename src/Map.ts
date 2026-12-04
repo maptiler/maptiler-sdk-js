@@ -2349,12 +2349,20 @@ export class Map extends MapMLGL {
    * Perform an action when the style is ready. It could be at the moment of calling this method
    * or later.
    */
+  /**
+   * Calls `cb` once the style itself has loaded: straight away if it has, else at the first
+   * "styledata" after which it has.
+   *
+   * Not `isStyleLoaded()`, which is also false while any source reloads — as each language
+   * change makes the label source do, with a "styledata" only as the reload starts. A call
+   * waiting on it in that window was never made, and the map kept the previous language.
+   */
   private onStyleReady(cb: () => void) {
-    if (this.isStyleLoaded()) {
+    if (this.style?._loaded) {
       cb();
     } else {
       this.once("styledata", () => {
-        cb();
+        this.onStyleReady(cb);
       });
     }
   }
