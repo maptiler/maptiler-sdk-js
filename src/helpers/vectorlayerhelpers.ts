@@ -22,6 +22,16 @@ import {
 import { gpxOrKml } from "../converters";
 import { ColorRampCollection, type ColorRamp } from "../ColorRamp";
 
+/** Helpers already warned about — each warns once per session. */
+const warnedDeprecatedHelpers = new Set<string>();
+
+/** Warns, once per session, that a vector layer helper is deprecated in favour of a data layer. */
+function warnDeprecatedHelper(helper: string, replacement: string): void {
+  if (warnedDeprecatedHelpers.has(helper)) return;
+  warnedDeprecatedHelpers.add(helper);
+  console.warn(`[helpers]: \`helpers.${helper}\` is deprecated and will be removed in a future major version. Use \`${replacement}\` instead.`);
+}
+
 /**
  * Array of string values that depend on zoom level
  */
@@ -531,6 +541,7 @@ export async function addPolyline(
   polylineOutlineLayerId: string;
   polylineSourceId: string;
 }> {
+  warnDeprecatedHelper("addPolyline", "LineLayer");
   // We need to have the sourceId of the sourceData
   if (!options.sourceId && !options.data) {
     throw new Error("Creating a polyline layer requires an existing .sourceId or a valid .data property");
@@ -712,6 +723,7 @@ export function addPolygon(
    */
   polygonSourceId: string;
 } {
+  warnDeprecatedHelper("addPolygon", "PolygonLayer");
   if (options.layerId && map.getLayer(options.layerId)) {
     throw new Error(`A layer already exists with the layer id: ${options.layerId}`);
   }
@@ -894,6 +906,7 @@ export function addPoint(
    */
   pointSourceId: string;
 } {
+  warnDeprecatedHelper("addPoint", "PointLayer");
   if (options.layerId && map.getLayer(options.layerId)) {
     throw new Error(`A layer already exists with the layer id: ${options.layerId}`);
   }
@@ -1174,6 +1187,7 @@ export function addHeatmap(
    */
   heatmapSourceId: string;
 } {
+  warnDeprecatedHelper("addHeatmap", "HeatmapLayer");
   if (options.layerId && map.getLayer(options.layerId)) {
     throw new Error(`A layer already exists with the layer id: ${options.layerId}`);
   }
