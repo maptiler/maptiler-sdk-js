@@ -22,6 +22,16 @@ import {
 import { gpxOrKml } from "../converters";
 import { ColorRampCollection, type ColorRamp } from "../ColorRamp";
 
+/** Helpers already warned about — each warns once per session. */
+const warnedDeprecatedHelpers = new Set<string>();
+
+/** Warns, once per session, that a vector layer helper is deprecated in favour of a data layer. */
+function warnDeprecatedHelper(helper: string, replacement: string): void {
+  if (warnedDeprecatedHelpers.has(helper)) return;
+  warnedDeprecatedHelpers.add(helper);
+  console.warn(`[helpers]: \`helpers.${helper}\` is deprecated and will be removed in a future major version. Use \`${replacement}\` instead.`);
+}
+
 /**
  * Array of string values that depend on zoom level
  */
@@ -511,6 +521,7 @@ export type HeatmapLayerOptions = {
  *
  * Those style properties can be changed and ramped according to zoom level using an easier syntax.
  *
+ * @deprecated Use {@link LineLayer} instead — it takes the same style options under the data layers' shared names (`color` for `lineColor`, `width` for `lineWidth`, …), and can be updated after it's added.
  */
 export async function addPolyline(
   /**
@@ -530,6 +541,7 @@ export async function addPolyline(
   polylineOutlineLayerId: string;
   polylineSourceId: string;
 }> {
+  warnDeprecatedHelper("addPolyline", "LineLayer");
   // We need to have the sourceId of the sourceData
   if (!options.sourceId && !options.data) {
     throw new Error("Creating a polyline layer requires an existing .sourceId or a valid .data property");
@@ -689,6 +701,7 @@ function addGeoJSONPolyline(
 
 /**
  * Add a polygon with styling options.
+ * @deprecated Use {@link PolygonLayer} instead — it takes the same style options under the data layers' shared names (`color` for `fillColor`, `opacity` for `fillOpacity`), and can be updated after it's added.
  */
 export function addPolygon(
   map: SDKMap,
@@ -710,6 +723,7 @@ export function addPolygon(
    */
   polygonSourceId: string;
 } {
+  warnDeprecatedHelper("addPolygon", "PolygonLayer");
   if (options.layerId && map.getLayer(options.layerId)) {
     throw new Error(`A layer already exists with the layer id: ${options.layerId}`);
   }
@@ -862,6 +876,7 @@ export function addPolygon(
 
 /**
  * Add a point layer from a GeoJSON source (or an existing sourceId) with many styling options
+ * @deprecated Use {@link PointLayer} instead — it takes the same style options under the data layers' shared names (`color` for `pointColor`, …), and can be updated after it's added.
  */
 export function addPoint(
   /**
@@ -891,6 +906,7 @@ export function addPoint(
    */
   pointSourceId: string;
 } {
+  warnDeprecatedHelper("addPoint", "PointLayer");
   if (options.layerId && map.getLayer(options.layerId)) {
     throw new Error(`A layer already exists with the layer id: ${options.layerId}`);
   }
@@ -1151,6 +1167,7 @@ export function addPoint(
 
 /**
  * Add a polyline witgh optional outline from a GeoJSON object
+ * @deprecated Use {@link HeatmapLayer} instead — it takes the same style options under the data layers' shared names (`color` for `colorRamp`), and can be updated after it's added.
  */
 export function addHeatmap(
   /**
@@ -1170,6 +1187,7 @@ export function addHeatmap(
    */
   heatmapSourceId: string;
 } {
+  warnDeprecatedHelper("addHeatmap", "HeatmapLayer");
   if (options.layerId && map.getLayer(options.layerId)) {
     throw new Error(`A layer already exists with the layer id: ${options.layerId}`);
   }

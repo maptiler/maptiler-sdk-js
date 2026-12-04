@@ -25,6 +25,7 @@ coverage
 .env
 .env.local
 .env.test
+.env.local
 
 # Build output
 dist

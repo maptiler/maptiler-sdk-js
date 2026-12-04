@@ -17,6 +17,7 @@ import type {
   FilterSpecification,
   StyleSetterOptions,
   ExpressionSpecification,
+  MissingStyleImageResolver,
   SymbolLayerSpecification,
   ProjectionSpecification,
   FlyToOptions,
@@ -66,6 +67,8 @@ import { logSDKVersion } from "./utils/logSDKVersion";
 import { setDefaultWorkerUrl } from "./utils/defaultWorkerUrl";
 import { MapTilerMarkerOptions, MapTilerMarkerSVGOptions, Marker, MarkerCollisionOptions, RemoveMarkerOptions, setWorkerCount } from ".";
 import { MarkerManager } from "./Marker/MarkerManager";
+import { moveLayerWithSublayers, prepareDataLayersForStyleChange, resolveBeforeId } from "./data-layers/registry";
+import { DataLayer } from "./data-layers/DataLayer";
 import { EXPERIMENTAL_TILE_PRELOADING_VERSION } from "./tile-preloading/version";
 
 export type LoadWithTerrainEvent = {
@@ -1416,10 +1419,14 @@ export class Map extends MapMLGL {
     const oldStyle = this.getStyle() as StyleSpecificationWithMetaData;
     const newStyle = styleInfo.style as StyleSpecificationWithMetaData;
 
+    // data layers put themselves back on the new style — this keeps their order among themselves, which their own hints can't
+    const cancelDataLayerRestore = prepareDataLayersForStyleChange(this);
+
     try {
       super.setStyle(styleInfo.style, { ...options, diff: typeof styleInfo.style !== "string" });
       this.styleInProcess = true;
     } catch (e) {
+      cancelDataLayerRestore();
       this.styleInProcess = false;
       console.error("[Map.setStyle]: Error while setting style:", e);
     }
@@ -1527,6 +1534,83 @@ export class Map extends MapMLGL {
     return this.currentStyleId;
   }
 
+  /** Missing-image resolvers added with {@link addMissingStyleImageResolver}, tried in the order added. */
+  private readonly missingStyleImageResolvers: MissingStyleImageResolver[] = [];
+
+  /** The resolver set with {@link setMissingStyleImageResolver}, tried after the added ones. */
+  private userMissingStyleImageResolver: MissingStyleImageResolver | null = null;
+
+  /**
+   * Sets a callback that is invoked when an icon or pattern needed by the style is missing.
+   * MapLibre awaits it before the image is treated as missing, so it can load or draw the
+   * image and add it with {@link addImage}.
+   *
+   * The SDK's own layers resolve their images through {@link addMissingStyleImageResolver},
+   * which this does not replace: those are tried first, then this one.
+   * @param resolver - Callback that resolves missing images, or `null` to remove it.
+   */
+  override setMissingStyleImageResolver(resolver: MissingStyleImageResolver | null): this {
+    this.userMissingStyleImageResolver = resolver;
+    this.applyMissingStyleImageResolvers();
+    return this;
+  }
+
+  /**
+   * Adds a missing-image resolver alongside any others, rather than replacing them as
+   * {@link setMissingStyleImageResolver} does. Resolvers are tried in the order added, until
+   * one has added the image; each should ignore ids it doesn't own.
+   * @param resolver - Callback that resolves missing images.
+   */
+  addMissingStyleImageResolver(resolver: MissingStyleImageResolver): this {
+    if (!this.missingStyleImageResolvers.includes(resolver)) {
+      this.missingStyleImageResolvers.push(resolver);
+      this.applyMissingStyleImageResolvers();
+    }
+    return this;
+  }
+
+  /**
+   * Removes a resolver added with {@link addMissingStyleImageResolver}.
+   * @param resolver - The resolver to remove.
+   */
+  removeMissingStyleImageResolver(resolver: MissingStyleImageResolver): this {
+    const index = this.missingStyleImageResolvers.indexOf(resolver);
+    if (index !== -1) {
+      this.missingStyleImageResolvers.splice(index, 1);
+      this.applyMissingStyleImageResolvers();
+    }
+    return this;
+  }
+
+  /** Hands MapLibre a single resolver that tries every registered one in turn. */
+  private applyMissingStyleImageResolvers(): void {
+    const resolvers = [...this.missingStyleImageResolvers];
+    if (this.userMissingStyleImageResolver) resolvers.push(this.userMissingStyleImageResolver);
+
+    if (resolvers.length === 0) {
+      super.setMissingStyleImageResolver(null);
+      return;
+    }
+
+    // MapLibre retries unresolved ids on every tile that needs them, so only warn once per id
+    const warnedIds = new Set<string>();
+
+    super.setMissingStyleImageResolver(async (id) => {
+      for (const resolve of resolvers) {
+        // one resolver failing shouldn't stop the others from trying
+        try {
+          await resolve(id);
+        } catch (e) {
+          if (!warnedIds.has(id)) {
+            warnedIds.add(id);
+            console.warn(`Missing image resolver failed for "${id}":`, e);
+          }
+        }
+        if (this.hasImage(id)) return;
+      }
+    });
+  }
+
   /**
    * Returns the default (adaptive) colours for the current style, by role
    * (`primary`, `secondary`, `tertiary`, `outline`) — the colours markers
@@ -1559,8 +1643,10 @@ export class Map extends MapMLGL {
    * resulting in the new layer appearing visually beneath the existing layer.
    * If this argument is not specified, the layer will be appended to the end of the layers array
    * and appear visually above all other layers.
+   * A data layer's id (`PointLayer`, `HeatmapLayer`, …) places the new layer beneath everything the data layer draws.
    *
    * @returns `this`
+   * @throws When `layer` is a data layer that would draw a source on this map with another data layer while either clusters.
    */
   addLayer(
     layer:
@@ -1570,15 +1656,20 @@ export class Map extends MapMLGL {
       | CustomLayerInterface,
     beforeId?: string,
   ): this {
+    // refused before anything is added — throwing from the layer's onAdd would leave it half added
+    if (layer instanceof DataLayer) layer.assertCanBeAddedTo(this);
     this.minimap?.addLayer(layer, beforeId);
-    return super.addLayer(layer, beforeId);
+    return super.addLayer(layer, resolveBeforeId(this, beforeId, layer.id));
   }
 
   /**
    * Moves a layer to a different z-position.
    *
    * @param id - The ID of the layer to move.
-   * @param beforeId - The ID of an existing layer to insert the new layer before. When viewing the map, the `id` layer will appear beneath the `beforeId` layer. If `beforeId` is omitted, the layer will be appended to the end of the layers array and appear above all other layers on the map.
+   * A data layer (`PointLayer`, `HeatmapLayer`, …) moves together with the style layers it draws through, then fires `move`.
+   *
+   * @param id - The ID of the layer to move.
+   * @param beforeId - The ID of an existing layer to insert the new layer before. When viewing the map, the `id` layer will appear beneath the `beforeId` layer. If `beforeId` is omitted, the layer will be appended to the end of the layers array and appear above all other layers on the map. A data layer's id places the layer beneath everything the data layer draws.
    * @returns `this`
    *
    * @example
@@ -1589,7 +1680,8 @@ export class Map extends MapMLGL {
    */
   moveLayer(id: string, beforeId?: string): this {
     this.minimap?.moveLayer(id, beforeId);
-    return super.moveLayer(id, beforeId);
+    moveLayerWithSublayers(this, id, beforeId, (layerId, before) => super.moveLayer(layerId, before));
+    return this;
   }
 
   /**
@@ -2257,12 +2349,20 @@ export class Map extends MapMLGL {
    * Perform an action when the style is ready. It could be at the moment of calling this method
    * or later.
    */
+  /**
+   * Calls `cb` once the style itself has loaded: straight away if it has, else at the first
+   * "styledata" after which it has.
+   *
+   * Not `isStyleLoaded()`, which is also false while any source reloads — as each language
+   * change makes the label source do, with a "styledata" only as the reload starts. A call
+   * waiting on it in that window was never made, and the map kept the previous language.
+   */
   private onStyleReady(cb: () => void) {
-    if (this.isStyleLoaded()) {
+    if (this.style?._loaded) {
       cb();
     } else {
       this.once("styledata", () => {
-        cb();
+        this.onStyleReady(cb);
       });
     }
   }

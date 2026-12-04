@@ -1913,6 +1913,218 @@ animatedRoute.pause();
 
 For a full example of how to use this, look at [the showcase](./demos/showcases/animated-routes)
 
+### Point Layer
+
+`PointLayer` displays a dataset of points, like the `addPoint` helper (see [Point Layer Helper](#point-layer-helper)), but as a layer that keeps its state: its data, style and display can be changed at any time after it's added, and it survives map style changes. It's added and removed like any other layer:
+
+```ts
+import { Map, PointLayer, ColorRampCollection } from "@maptiler/sdk";
+
+const layer = new PointLayer({
+  data: "public-schools.geojson", // GeoJSON, a URL to GeoJSON, or the UUID of a MapTiler dataset
+  style: {
+    property: "students",
+    color: ColorRampCollection.PORTLAND.scale(200, 2000), // required in circles mode
+  },
+});
+map.addLayer(layer); // or map.addLayer(layer, beforeId)
+
+// later
+layer.setStyle({ opacity: 0.8 }).setZoomRange(4, 22).setVisible(true);
+layer.setData(otherSchools);
+
+map.removeLayer(layer.id);
+```
+
+Changes made in the same frame are applied together, through the cheapest update available. `setStyle()` merges into the current style, and a key set to `undefined` goes back to its default — except a required one like `color`, which keeps its value. `getStyle()` returns the style in effect, defaults included.
+
+Only Point and MultiPoint features are drawn. Lines and polygons in the data are skipped.
+
+#### Circles and markers
+
+Points are drawn in one of two modes, fixed when the layer is created:
+
+- `circles` (the default) draws GL circles. Its style options are the visual options of `addPoint`, with the same meaning and defaults, under the names all data layers share: `color`, `radius`, `minRadius`, `maxRadius` and `opacity` for `addPoint`'s `pointColor`, `pointRadius`, `minPointRadius`, `maxPointRadius` and `pointOpacity`. `color` is required for now, as there's no default colour yet. `color`, `radius` and `opacity` also take a MapLibre expression, used as is.
+- `markers` draws each point as a MapTiler marker image (see [Markers](#markers)), drawn by the map rather than as DOM elements, so it suits larger datasets than `Marker`. A `label` is drawn into each marker, so markers and their labels overlap correctly.
+
+```ts
+const quakes = new PointLayer({
+  mode: "markers",
+  data: "earthquakes.geojson",
+  style: {
+    marker: { shape: "bubble-circle", size: "m" }, // unset colours follow the map style
+    label: ["number-format", ["get", "mag"], { "max-fraction-digits": 1 }], // a property name, or an expression
+    priority: ["get", "mag"], // bigger quakes win where markers collide
+  },
+});
+```
+
+Each distinct label is drawn as its own image, so labels should have a modest number of distinct values. Marker interaction states, transitions and animations are not available in markers mode.
+
+#### Collisions
+
+`collisionBehaviour` sets what happens where points overlap, and can be changed with `setCollisionBehaviour()`:
+
+- `always-show`: every point shows. Nearer markers are drawn over further ones.
+- `hide-by-priority` (markers only): a marker overlapping a higher-`priority` one is hidden.
+- `minimize-by-priority` (markers only, and their default): a marker overlapping a higher-`priority` one shrinks to a dot. `style.minimized` changes how the dot looks.
+- `cluster`: nearby points are grouped into clusters showing their count. In markers mode, `style.clusterMarker` sets the cluster markers' look.
+
+Circles default to `always-show`. Marker collisions use the map's own symbol placement, so markers also collide with the style's labels and icons placed before them, and priority applies within a tile rather than across the whole map.
+
+#### Events
+
+```ts
+layer.on("click", (e) => console.log(e.features?.[0]?.properties)); // also mouseenter, mouseleave and mousemove
+layer.on("dataloading", () => showSpinner());
+layer.on("data", () => hideSpinner()); // once per load
+layer.on("error", (e) => console.error(e.error));
+
+layer.on("stylechange", (e) => console.log(e.keys, e.style)); // keys set since the last stylechange, and the style in effect
+layer.on("zoomrangechange", (e) => console.log(e.minzoom, e.maxzoom, e.fade));
+layer.on("visibilitychange", (e) => console.log(e.visible));
+layer.on("move", (e) => console.log(e.beforeId)); // after map.moveLayer(layer.id, beforeId)
+layer.on("add", (e) => console.log(e.map));
+layer.on("remove", (e) => console.log(e.map)); // also when the map itself is removed
+```
+
+`stylechange`, `zoomrangechange` and `visibilitychange` fire once the change shows on the map, at the next frame, with one event for all the changes made in that frame. `zoomrangechange` and `visibilitychange` only fire when the value differs from the last one reported. Changes made before the layer is added fire nothing, as `add` covers them. Putting itself back after `map.setStyle()` fires none of `add`, `remove` or `move`.
+
+#### Moving data layers
+
+A data layer draws through style layers placed directly beneath it. `map.moveLayer(layer.id, beforeId)` moves them together, and passing a data layer's id as the `beforeId` of `map.addLayer()` or `map.moveLayer()` places the other layer beneath everything the data layer draws.
+
+```ts
+map.moveLayer(heatmap.id, firstSymbolLayerId); // beneath the labels
+map.moveLayer(points.id, heatmap.id); // the points go beneath the heatmap
+```
+
+#### Zoom range fade
+
+A data layer fades in after its `minzoom` and out before its `maxzoom`, over `fade` zooms (`0.25` by default, `0` turns it off), except at zoom `0` and `24`, the map's own limits. The fade applies to a fixed or data-driven opacity. An opacity zoom ramp, or an opacity expression that reads the zoom, replaces it.
+
+```ts
+const layer = new PointLayer({ data, style: { color: "#e63946" }, minzoom: 8, fade: 1 });
+layer.setZoomRange(6, 22, 2); // the fade can change with the range
+```
+
+#### Sharing data between layers
+
+A data layer can draw another data layer's source, by being given that layer as its `data`. The data is then loaded and parsed once per map, and `setData()` on either layer updates both, on whichever maps they're on. The source stays on the map while any layer drawing it does. On one map, a clustered layer can't draw a source with other layers, as clustering changes the source: a layer can't be made from one that clusters, a layer can't start clustering while another layer draws its source on its map, and `map.addLayer()` throws for a layer that would break this. A removed layer no longer counts, so the layer it shared with can cluster again.
+
+```ts
+const quakes = new PointLayer({ data: "earthquakes.geojson", style: { color: "#e63946" } });
+const labels = new PointLayer({ mode: "markers", data: quakes, style: { label: "mag" }, minzoom: 10 });
+```
+
+#### GPX and KML data
+
+A data layer's `data` can also be GPX or KML, as content or as the URL of a `.gpx` or `.kml` file (told by its extension, with or without a query). It's converted to GeoJSON, as MapLibre only reads GeoJSON. A URL is fetched when the layer is added, through the map's `transformRequest` as a GeoJSON URL is. Until it's loaded, the source holds no features and `data` is held back, and a failed fetch fires `error`.
+
+```ts
+const run = new LineLayer({ data: "morning-run.gpx", style: { color: "#e63946", width: 4 } });
+```
+
+### Heatmap Layer
+
+`HeatmapLayer` draws a heatmap of points, like the `addHeatmap` helper (see [Heatmap Layer Helper](#heatmap-layer-helper)), but as a layer that keeps its state, as `PointLayer` does. Its style options are those of `addHeatmap`, with the same meaning and defaults, and `colorRamp` named `color`, as for all data layers. `color` is required for now, as there's no default ramp yet.
+
+```ts
+import { Map, HeatmapLayer, ColorRampCollection } from "@maptiler/sdk";
+
+const heatmap = new HeatmapLayer({
+  data: "earthquakes.geojson",
+  style: {
+    color: ColorRampCollection.MAGMA, // read along the density, scaled to [0, 1] with a transparent start
+    property: "mag", // each quake weighs its magnitude
+  },
+});
+
+// heatmaps usually sit beneath the style's labels
+const firstSymbolLayerId = map.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
+map.addLayer(heatmap, firstSymbolLayerId);
+
+heatmap.setStyle({ radius: 25, intensity: 1.5 });
+```
+
+`property` on its own weights each point by its value, missing and negative values counting as `0`. A `weight` of `PropertyValues` maps the property's values to weights instead, as in `addHeatmap`. `weight`, `radius`, `intensity` and `opacity` also take MapLibre expressions. Only Point and MultiPoint features are drawn.
+
+Pointer events report every point whose radius covers the pointer, including the heatmap's faint edges.
+
+#### Handing over to points
+
+Zoomed in, a heatmap is usually replaced by its points. Draw them with a `PointLayer` on the heatmap's source, and split the zoom range between the two, fading across the split:
+
+```ts
+const heatmap = new HeatmapLayer({
+  data: "earthquakes.geojson",
+  style: { color: ColorRampCollection.MAGMA, property: "mag" },
+  maxzoom: 9.5,
+  fade: 1,
+});
+const points = new PointLayer({
+  data: heatmap, // the heatmap's source
+  style: { color: ColorRampCollection.MAGMA.scale(0, 8), property: "mag" },
+  minzoom: 8.5,
+  fade: 1,
+});
+map.addLayer(heatmap, firstSymbolLayerId);
+map.addLayer(points, firstSymbolLayerId); // above the heatmap, beneath the style's labels
+```
+
+The heatmap fades out over its last zoom, as the points fade in over their first, so the two cross-fade between zooms 8.5 and 9.5. They're separate layers, styled, hidden and removed on their own.
+
+### Polygon Layer
+
+`PolygonLayer` draws a dataset of polygons, like the `addPolygon` helper (see [Polygon Layer Helper](#polygon-layer-helper)), but as a layer that keeps its state, as `PointLayer` does. Its style options are those of `addPolygon`, with the same meaning and defaults, under the data layers' shared names: `color` for `fillColor`, `opacity` for `fillOpacity`.
+
+```ts
+import { Map, PolygonLayer, ColorRampCollection } from "@maptiler/sdk";
+
+const countries = new PolygonLayer({
+  data: "countries.geojson",
+  style: {
+    color: ColorRampCollection.VIRIDIS.scale(0, 1e8), // read at `property`
+    property: "population",
+    opacity: 0.8,
+    outline: { position: "inside", dash: true }, // or `true` for the defaults
+  },
+});
+map.addLayer(countries);
+
+countries.setStyle({ glow: true });
+```
+
+`color` is required, or a `pattern` in its place: the URL of an image repeated across the polygons, served with CORS. If the pattern fails to load, `color` is used, and it's tried again when `pattern` is set again. With both set, one of them can be reset, but not both.
+
+`outline` draws a line along the edges, over the fill, centred on the edge or `inside` or `outside` it, and optionally dashed. `glow` draws a soft halo along the edges, beneath the fill. Each turns on with `true`, or with an object of values over its defaults.
+
+Polygons are filled, and lines are filled as rings closed back to their start. Points are skipped. To draw the polygons' edges as lines too, add a `LineLayer` on the same source (`data: countries`).
+
+### Line Layer
+
+`LineLayer` draws a dataset of lines, like the `addPolyline` helper (see [Polyline Layer Helper](#polyline-layer-helper)), but as a layer that keeps its state, as `PointLayer` does. Its style options are those of `addPolyline`, with the same meaning and defaults, under the data layers' shared names: `color` for `lineColor`, `width` for `lineWidth`, and so on.
+
+```ts
+import { Map, LineLayer } from "@maptiler/sdk";
+
+const subway = new LineLayer({
+  data: "subway-lines.geojson",
+  style: {
+    color: ["get", "color"], // required — a colour, a zoom ramp, a ColorRamp read at `property`, or an expression
+    width: 4,
+    outline: { color: "#000", width: 1 }, // a casing on each side, beneath the line
+  },
+});
+map.addLayer(subway);
+
+subway.setStyle({ dash: "dotted", glow: true });
+```
+
+`width` also takes `PropertyValues`, mapping the values of `property` to widths. `dash` takes `true` or `"dashed"`, `"dotted"`, an array of dash and gap lengths in multiples of the line's width, or a string of underscores and spaces such as `"___ _ "` (`[3, 1, 1, 1]`). The outline stays solid under dashes. `glow` draws a soft halo beneath the line and its outline.
+
+Lines are drawn, and so are polygons' rings. Points are skipped.
+
 ### Vector Layer Helpers
 
 **Let's make vector layers easy!** Originally, you'd have to add a source and then proceed to the styling of your layer, which can be tricky because there are a lot of `paint` and `layout` options and they vary a lot from one type of layer to another. **But we have helpers for this!** 🖋️
@@ -1941,7 +2153,7 @@ maptilersdk.helpers;
 In addition to easy styling, the helpers' datasource can be:
 
 - a URL to a geoJSON file or its string content
-- a URL to a GPX or KML file (only for the polyline helper) or its string content
+- a URL to a GPX or KML file or its string content (only for the polyline helper; every [data layer](#gpx-and-kml-data) takes it too)
 - a UUID of a MapTiler dataset
 
 ##### Multiple Layers
@@ -1997,6 +2209,8 @@ maxzoom?: number;
 ```
 
 #### Polyline Layer Helper
+
+> `helpers.addPolyline` is deprecated. Use [`LineLayer`](#line-layer) instead: it takes the same style options under shorter names (`color` for `lineColor`, …), and can be updated after it's added.
 
 The method `helpers.addPolyline` is not only compatible with the traditional GeoJSON source but also with **GPX** and **KML** files and the `.data` options can be a MapTiler dataset UUID and will be resolved automatically.
 
@@ -2059,6 +2273,8 @@ All the other options are documented on [our reference page](https://docs.maptil
 
 #### Polygon Layer Helper
 
+> `helpers.addPolygon` is deprecated. Use [`PolygonLayer`](#polygon-layer) instead: it takes the same style options under shorter names (`color` for `fillColor`, …), and can be updated after it's added.
+
 The polygon helper makes it easy to create vector layers that contain polygons, whether they are *multi*polygons, *holed*polygons or just simple polygons. Whenever it's possible and it makes sense, we use the same terminology across the different helpers.
 
 Here is a minimalist example, with a half-transparent polygon of Switzerland, from a local file:
@@ -2092,6 +2308,9 @@ helpers.addPolygon(map, {
 All the other options are documented on [our reference page](https://docs.maptiler.com/sdk-js/api/helpers/#polygon) and more examples are available [here](https://docs.maptiler.com/sdk-js/examples/?q=polygon+helper).
 
 #### Point Layer Helper
+
+> [!WARNING]
+> `helpers.addPoint` is deprecated. Use [`PointLayer`](#point-layer) instead: it takes the same style options under shorter names (`color` for `pointColor`, …), and can be updated after it's added.
 
 A point visualization may appear like the simplest of all, but we noticed this is where people get the most creative: cluster, data-driven variable radius, but also scaled with zoom, with or without labels, data-driven colors, etc. Our helper supports all of these and will fill-in with built-in default for what's missing.
 
@@ -2140,6 +2359,9 @@ Here, the`PORTLAND` color ramp is going to be used so that schools with `200` st
 All the other options are documented on [our reference page](https://docs.maptiler.com/sdk-js/api/helpers/#point) and more examples are available [here](https://docs.maptiler.com/sdk-js/examples/?q=point+helper).
 
 #### Heatmap Layer Helper
+
+> [!WARNING]
+> `helpers.addHeatmap` is deprecated. Use [`HeatmapLayer`](#heatmap-layer) instead: it takes the same style options (`color` for `colorRamp`), and can be updated after it's added.
 
 The heatmap layer is a great alternative for visualizing a collection of sparse data, but it can be challenging to use, especially when one has to come up with their own color ramp from scratch. **The helper makes this much easier!**
 
