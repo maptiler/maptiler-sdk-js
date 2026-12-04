@@ -79,10 +79,18 @@ export default defineConfig({
     // },
   ],
 
-  /* Run your local dev server before starting the tests */
-  // webServer: {
-    // command: 'npm run e2e:serve',
-    // url: 'http://localhost:5173',
-  //   reuseExistingServer: !process.env.CI,
-  // },
+  /*
+   * Starts the e2e server and waits for it before running any test. Its
+   * TypeScript check can take minutes on CI, and tests started before the
+   * server is up fail with ERR_CONNECTION_REFUSED. Locally, a server already
+   * running (`npm run e2e:serve`) is reused.
+   */
+  webServer: {
+    command: 'npx tsc --project ./e2e && npx vite -c vite.config-e2e.ts --port 5173 --strictPort',
+    url: 'http://localhost:5173',
+    env: { NODE_ENV: process.env.CI ? 'production' : 'development' },
+    reuseExistingServer: !process.env.CI,
+    timeout: 5 * 60 * 1000,
+    stdout: 'pipe',
+  },
 });
