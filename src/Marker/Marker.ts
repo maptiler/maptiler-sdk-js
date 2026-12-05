@@ -232,6 +232,8 @@ export class Marker extends MLMarker {
   constructor(options: MapTilerMarkerElementOptions);
   /** Creates a marker styled via the built-in SVG system (`shape`, `size`, colour tokens, shadow). With no options, uses the default appearance. */
   constructor(options?: MapTilerMarkerSVGOptions);
+  /** Creates a marker from options whose variant (element or built-in SVG) is only known at runtime, e.g. a `MapTilerMarkerOptions` value. */
+  constructor(options?: MapTilerMarkerElementOptions | MapTilerMarkerSVGOptions);
   constructor(options: MapTilerMarkerOptions = {}) {
     const sizeKey = options.size ?? DEFAULT_SIZE;
     // the automatic offset puts a built-in shape's tip on the lngLat, assuming the default `center` anchor.
