@@ -65,7 +65,7 @@ import { GradientDefinition, RadialGradientLayer, RadialGradientLayerConstructor
 import { StyleSpecificationWithMetaData } from "./custom-layers/extractCustomLayerStyle";
 import { logSDKVersion } from "./utils/logSDKVersion";
 import { setDefaultWorkerUrl } from "./utils/defaultWorkerUrl";
-import { MapTilerMarkerOptions, MapTilerMarkerSVGOptions, Marker, MarkerCollisionOptions, RemoveMarkerOptions, setWorkerCount } from ".";
+import { MapTilerMarkerOptions, Marker, MarkerCollisionOptions, RemoveMarkerOptions, setWorkerCount } from ".";
 import { MarkerManager } from "./Marker/MarkerManager";
 import { moveLayerWithSublayers, prepareDataLayersForStyleChange, resolveBeforeId } from "./data-layers/registry";
 import { DataLayer } from "./data-layers/DataLayer";
@@ -1709,7 +1709,7 @@ export class Map extends MapMLGL {
    * @param markerOrMarkerConfig - A `Marker`, or the options to create one from.
    */
   addMarker(markerOrMarkerConfig: Marker | MapTilerMarkerOptions): this {
-    const marker = markerOrMarkerConfig instanceof Marker ? markerOrMarkerConfig : new Marker(markerOrMarkerConfig as MapTilerMarkerSVGOptions);
+    const marker = markerOrMarkerConfig instanceof Marker ? markerOrMarkerConfig : new Marker(markerOrMarkerConfig);
     MarkerManager.register(marker, this);
     return this;
   }

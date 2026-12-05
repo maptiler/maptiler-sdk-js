@@ -38,6 +38,7 @@
 - Removes the `Marker` `visible` option from the public types. It was never implemented and had no effect.
 - Fixes `Marker`s with a custom `element` getting the default `maptiler` shape's inverted colours. Unless set, `--marker-inner-color`, `--marker-outer-color` and `--marker-content-color` now follow the ordinary palette (inner = fill, outer = body or border).
 - Types `Marker` `priority` as a number only and removes the `MarkerPriorityExpression` type. Expression priorities were never evaluated and counted as `0`.
+- Fixes `new Marker(options)` not compiling when `options` is typed as `MapTilerMarkerOptions` or `MapTilerMarkerSVGOptions | MapTilerMarkerElementOptions`.
 
 ### ⚙️ Others
 - Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.
