@@ -43,6 +43,7 @@
 ### ⚙️ Others
 - Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.
 - Bumps `maplibre-gl` to 6.16.0.
+- Bumps `@maptiler/client` to 3.4.1-rc.1, which deprecates the `AI` map style variant.
 
 ## 5.0.0
 
