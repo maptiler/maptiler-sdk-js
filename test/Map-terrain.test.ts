@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TerrainSpecification } from "maplibre-gl";
 import { Map } from "../src/Map";
 
@@ -106,5 +106,142 @@ describe("Map.enableTerrain before the map has loaded", () => {
 
     expect(addSource).toHaveBeenCalledOnce();
     expect(setTerrain).toHaveBeenCalledOnce();
+  });
+});
+
+// The SDK animates the terrain exaggeration by writing MapLibre's terrain internals. Since MapLibre 6.16,
+// elevation lookups (markers, project(), queryTerrainElevation()) use a copy of the exaggeration held by
+// `terrain.coverage`, which stayed at the 0 the terrain was created with, so markers sat under the terrain.
+
+type FakeTerrain = { exaggeration: number; coverage: { exaggeration: number; reset: () => void } };
+
+function createFakeTerrain(exaggeration: number): FakeTerrain {
+  return { exaggeration, coverage: { exaggeration, reset: vi.fn() } };
+}
+
+/** An SDK Map with no WebGL behind it, its style loaded and its terrain set up at `exaggeration`. */
+function createTerrainMap(exaggeration: number) {
+  const map = Object.create(Map.prototype) as Map;
+  const style = { _loaded: true };
+  let spec: TerrainSpecification | null = { source: TERRAIN_SOURCE_ID, exaggeration };
+
+  Object.assign(map, {
+    style,
+    terrain: createFakeTerrain(exaggeration),
+    isTerrainEnabled: true,
+    terrainExaggeration: exaggeration,
+    terrainAnimationDuration: 1000,
+    terrainGrowing: false,
+    terrainFlattening: false,
+  });
+
+  vi.spyOn(map, "getTerrain").mockImplementation(() => spec);
+  vi.spyOn(map, "getSource").mockReturnValue(undefined);
+  vi.spyOn(map, "triggerRepaint").mockImplementation(() => undefined);
+  // as MapLibre's: a new terrain, with its coverage, built from the specification
+  const setTerrain = vi.spyOn(map, "setTerrain").mockImplementation((next: TerrainSpecification | null) => {
+    spec = next ?? null;
+    Object.assign(map, { terrain: next ? createFakeTerrain(next.exaggeration ?? 1) : null });
+    return map;
+  });
+
+  const terrain = () => (map as unknown as { terrain: FakeTerrain | null }).terrain;
+
+  return { map, style, setTerrain, terrain };
+}
+
+/** Runs the animation's requestAnimationFrame callbacks on demand, with a controlled clock. */
+function createFrames() {
+  let now = 0;
+  let queue: FrameRequestCallback[] = [];
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    queue.push(callback);
+    return queue.length;
+  });
+
+  return {
+    advance(ms: number) {
+      now += ms;
+      const callbacks = queue;
+      queue = [];
+      for (const callback of callbacks) callback(now);
+    },
+  };
+}
+
+describe("Map terrain exaggeration and elevation lookups", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the elevation lookups' exaggeration in step with the drawn terrain while it grows", () => {
+    const { map, terrain } = createTerrainMap(0);
+    const frames = createFrames();
+
+    map.enableTerrain(2);
+    frames.advance(500);
+
+    const current = terrain();
+    expect(current?.exaggeration).toBeGreaterThan(0);
+    expect(current?.exaggeration).toBeLessThan(2);
+    expect(current?.coverage.exaggeration).toBe(current?.exaggeration);
+    expect(current?.coverage.reset).toHaveBeenCalled();
+  });
+
+  it("sets the grown exaggeration through setTerrain once the terrain has grown", () => {
+    const { map, setTerrain, terrain } = createTerrainMap(0);
+    const frames = createFrames();
+    const stop = vi.fn();
+    map.on("terrainAnimationStop", stop);
+
+    map.enableTerrain(2);
+    frames.advance(500);
+    frames.advance(500);
+
+    expect(setTerrain).toHaveBeenCalledWith({ source: TERRAIN_SOURCE_ID, exaggeration: 2 });
+    expect(map.getTerrain()).toEqual({ source: TERRAIN_SOURCE_ID, exaggeration: 2 });
+    expect(terrain()?.coverage.exaggeration).toBe(2);
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the elevation lookups' exaggeration in step with the drawn terrain while it flattens", () => {
+    const { map, setTerrain, terrain } = createTerrainMap(2);
+    const frames = createFrames();
+
+    map.disableTerrain();
+    frames.advance(500);
+
+    const current = terrain();
+    expect(current?.exaggeration).toBeGreaterThan(0);
+    expect(current?.exaggeration).toBeLessThan(2);
+    expect(current?.coverage.exaggeration).toBe(current?.exaggeration);
+
+    frames.advance(500);
+
+    expect(setTerrain.mock.lastCall?.[0]).toBeUndefined();
+    expect(terrain()).toBeNull();
+  });
+
+  it("sets an exaggeration without animation through setTerrain", () => {
+    const { map, setTerrain, terrain } = createTerrainMap(1);
+
+    map.setTerrainExaggeration(3, false);
+
+    expect(setTerrain).toHaveBeenCalledWith({ source: TERRAIN_SOURCE_ID, exaggeration: 3 });
+    expect(terrain()?.coverage.exaggeration).toBe(3);
+    expect(map.getTerrainExaggeration()).toBe(3);
+  });
+
+  it("updates the live terrain instead of calling setTerrain while a style is loading", () => {
+    const { map, style, setTerrain, terrain } = createTerrainMap(1);
+    style._loaded = false;
+
+    map.setTerrainExaggeration(3, false);
+
+    expect(setTerrain).not.toHaveBeenCalled();
+    expect(terrain()?.exaggeration).toBe(3);
+    expect(terrain()?.coverage.exaggeration).toBe(3);
   });
 });
