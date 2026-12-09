@@ -216,8 +216,8 @@
 
 /* The marker also scales to zero around its anchor point while hiding. The
    scale lives on the inner transform wrapper — the outer element's transform
-   belongs to MapLibre's positioning — so custom-element markers (no wrapper)
-   fall back to the plain opacity fade. `!important` overrides the wrapper's
+   belongs to MapLibre's positioning (custom elements are the wrapper
+   themselves). `!important` overrides the wrapper's
    inline `scale() rotate()` transform; the mismatched transform lists
    interpolate via matrix decomposition. */
 .maptiler-marker-collision-fade .marker-transform-wrapper {
