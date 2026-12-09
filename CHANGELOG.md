@@ -39,6 +39,7 @@
 - Fixes `Marker`s with a custom `element` getting the default `maptiler` shape's inverted colours. Unless set, `--marker-inner-color`, `--marker-outer-color` and `--marker-content-color` now follow the ordinary palette (inner = fill, outer = body or border).
 - Types `Marker` `priority` as a number only and removes the `MarkerPriorityExpression` type. Expression priorities were never evaluated and counted as `0`.
 - Fixes `new Marker(options)` not compiling when `options` is typed as `MapTilerMarkerOptions` or `MapTilerMarkerSVGOptions | MapTilerMarkerElementOptions`.
+- Fixes space, halo and the `ImageViewer` cutline overlay logging "Shader compilation error: null" and throwing "Cannot compile shader" when added on a map whose WebGL context is lost, for example when several maps are on one page. They now skip their setup, and are drawn again once the context is restored.
 
 ### ⚙️ Others
 - Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.
