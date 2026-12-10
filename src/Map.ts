@@ -2117,6 +2117,42 @@ export class Map extends MapMLGL {
     return this.isTerrainEnabled;
   }
 
+  /**
+   * Writes one animation frame's exaggeration to the live terrain. MapLibre has no public way to
+   * change it without rebuilding the terrain, so this writes its internals: the terrain is drawn with
+   * `terrain.exaggeration`, and since MapLibre 6.16 its elevation lookups (`queryTerrainElevation()`,
+   * `project()`, markers) use a copy held by `terrain.coverage`, which must be kept in step.
+   * The settled value is set with {@link commitTerrainExaggeration}.
+   */
+  private setAnimatedTerrainExaggeration(exaggeration: number) {
+    if (!this.terrain) return;
+
+    this.terrain.exaggeration = exaggeration;
+
+    const coverage = (this.terrain as unknown as { coverage?: { exaggeration?: number; reset?: () => void } }).coverage;
+    if (coverage && "exaggeration" in coverage) {
+      coverage.exaggeration = exaggeration;
+      // the coverage caches elevation ranges that include the exaggeration
+      coverage.reset?.();
+    }
+  }
+
+  /**
+   * Sets the settled exaggeration through the public `setTerrain()`, so that `getTerrain()`,
+   * the drawn terrain and elevation lookups all agree. Falls back to the animation write while a
+   * style is loading, as `setTerrain()` throws then.
+   */
+  private commitTerrainExaggeration(exaggeration: number) {
+    const terrain = this.getTerrain();
+
+    if (!terrain || !this.style._loaded) {
+      this.setAnimatedTerrainExaggeration(exaggeration);
+      return;
+    }
+
+    this.setTerrain({ ...terrain, exaggeration });
+  }
+
   private growTerrain(exaggeration: number) {
     // This method assumes the terrain is already built
     if (!this.terrain) {
@@ -2148,12 +2184,12 @@ export class Map extends MapMLGL {
       if (positionInLoop < 0.99) {
         const exaggerationFactor = 1 - (1 - positionInLoop) ** 4;
         const newExaggeration = currentExaggeration + exaggerationFactor * deltaExaggeration;
-        this.terrain.exaggeration = newExaggeration;
+        this.setAnimatedTerrainExaggeration(newExaggeration);
         requestAnimationFrame(updateExaggeration);
       } else {
         this.terrainGrowing = false;
         this.terrainFlattening = false;
-        this.terrain.exaggeration = exaggeration;
+        this.commitTerrainExaggeration(exaggeration);
         this.fire("terrainAnimationStop", { terrain: this.terrain });
       }
 
@@ -2301,10 +2337,10 @@ export class Map extends MapMLGL {
       if (positionInLoop < 0.99) {
         const exaggerationFactor = (1 - positionInLoop) ** 4;
         const newExaggeration = currentExaggeration * exaggerationFactor;
-        this.terrain.exaggeration = newExaggeration;
+        this.setAnimatedTerrainExaggeration(newExaggeration);
         requestAnimationFrame(updateExaggeration);
       } else {
-        this.terrain.exaggeration = 0;
+        this.setAnimatedTerrainExaggeration(0);
         this.terrainGrowing = false;
         this.terrainFlattening = false;
 
@@ -2338,7 +2374,7 @@ export class Map extends MapMLGL {
   setTerrainExaggeration(exaggeration: number, animate = true) {
     if (!animate && this.terrain) {
       this.terrainExaggeration = exaggeration;
-      this.terrain.exaggeration = exaggeration;
+      this.commitTerrainExaggeration(exaggeration);
       this.triggerRepaint();
     } else {
       this.enableTerrain(exaggeration);
