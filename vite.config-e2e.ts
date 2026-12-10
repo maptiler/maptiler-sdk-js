@@ -18,6 +18,7 @@ export default defineConfig({
         languageExpressions: 'public/languageExpressions.html',
         markers: 'public/markers.html',
         terrain: 'public/terrain.html',
+        contextLoss: 'public/contextLoss.html',
       },
     },
   },

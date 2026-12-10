@@ -7,11 +7,17 @@ export type WebGLContext = WebGLRenderingContext | WebGL2RenderingContext;
 
 /**
  * Load a shader from a source string
+ *
+ * @returns The compiled shader, or `null` when the WebGL context is lost.
  */
-export function loadShader({ gl, type, source }: { gl: WebGLContext; type: GLenum; source: string }) {
+export function loadShader({ gl, type, source }: { gl: WebGLContext; type: GLenum; source: string }): WebGLShader | null {
+  // a lost context fails every shader, with no info log: not a shader error
+  if (gl.isContextLost()) return null;
+
   const shader = gl.createShader(type);
 
   if (shader === null) {
+    if (gl.isContextLost()) return null;
     throw new Error("Cannot create shader");
   }
 
@@ -19,6 +25,9 @@ export function loadShader({ gl, type, source }: { gl: WebGLContext; type: GLenu
   gl.compileShader(shader);
 
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    // the context can be lost while compiling
+    if (gl.isContextLost()) return null;
+
     console.error("Shader compilation error:", gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
 
@@ -35,15 +44,26 @@ export function loadShader({ gl, type, source }: { gl: WebGLContext; type: GLenu
  * @param vertexShaderSource Vertex shader source code
  * @param fragmentShaderSource Fragment shader source code
  *
- * @returns WebGL program
+ * @returns WebGL program, or `null` when the WebGL context is lost
  */
-export function createShaderProgram({ gl, vertexShaderSource, fragmentShaderSource }: { gl: WebGLContext; vertexShaderSource: string; fragmentShaderSource: string }) {
+export function createShaderProgram({
+  gl,
+  vertexShaderSource,
+  fragmentShaderSource,
+}: {
+  gl: WebGLContext;
+  vertexShaderSource: string;
+  fragmentShaderSource: string;
+}): WebGLProgram | null {
   const vertexShader = loadShader({
     gl,
     type: gl.VERTEX_SHADER,
     source: vertexShaderSource,
   });
+  if (vertexShader === null) return null;
+
   const fragmentShader = loadShader({ gl, type: gl.FRAGMENT_SHADER, source: fragmentShaderSource });
+  if (fragmentShader === null) return null;
 
   const shaderProgram = gl.createProgram();
 
@@ -52,6 +72,9 @@ export function createShaderProgram({ gl, vertexShaderSource, fragmentShaderSour
   gl.linkProgram(shaderProgram);
 
   if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+    // the context can be lost while linking
+    if (gl.isContextLost()) return null;
+
     console.error("Error: ", gl.getProgramInfoLog(shaderProgram));
 
     throw new Error("Cannot link shader program");
@@ -84,6 +107,12 @@ export type Object3D<Attribute extends string, Uniform extends string> = {
   indexBufferLength?: number;
 };
 
+/**
+ * Creates the shader program and buffers of a mesh.
+ *
+ * @returns The mesh, or `null` when the WebGL context is lost. The caller should skip
+ * drawing and set the mesh up again when its layer is added to the restored context.
+ */
 export function createObject3D<Attribute extends string, Uniform extends string>({
   gl,
   vertexShaderSource,
@@ -100,8 +129,9 @@ export function createObject3D<Attribute extends string, Uniform extends string>
   uniformsKeys: readonly Uniform[];
   vertices: Array<number>;
   indices?: Array<number>;
-}): Object3D<Attribute, Uniform> {
+}): Object3D<Attribute, Uniform> | null {
   const shaderProgram = createShaderProgram({ gl, vertexShaderSource, fragmentShaderSource });
+  if (shaderProgram === null) return null;
 
   const attributesLocations = attributesKeys.reduce<Record<string, number>>((acc, key) => {
     acc[key] = gl.getAttribLocation(shaderProgram, `a_${key}`);
