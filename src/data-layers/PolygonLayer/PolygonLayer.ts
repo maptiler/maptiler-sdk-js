@@ -4,6 +4,9 @@ import { DataLayer, type SublayerSpecification } from "../DataLayer";
 import { LINE_AND_POLYGON_GEOMETRY_FILTER } from "../style";
 import { buildPolygonLayers, resolvePolygonStyle } from "./polygon-renderer";
 import type { PolygonLayerConstructorOptions, PolygonLayerMode, PolygonLayerStyle } from "./types";
+import { Logger } from "../../utils/Logger";
+
+const logger = new Logger("PolygonLayer");
 
 /**
  * A stateful layer of polygons — the successor to the `addPolygon` helper.
@@ -174,7 +177,7 @@ export class PolygonLayer extends DataLayer<PolygonLayerStyle, PolygonLayerMode>
       map.addImage(id, data);
       this.addedPatternImages.add(id);
     } catch (error) {
-      console.error(`${this.id}: couldn't load the pattern image "${url}", so the colour is used.`, error);
+      logger.error(`${this.id}: couldn't load the pattern image "${url}", so the colour is used.`, error);
       this.failedPatterns.add(url);
       // only the fill's pattern needs dropping — a rebuild would reload the data too
       if (this.map === map && !this.syncSublayers(this.buildSublayers())) this.requestRebuild();

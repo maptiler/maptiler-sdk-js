@@ -269,7 +269,7 @@ describe("icon content", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const outer = createMarkerElement(baseOptions({ shape: "circle", icon: "nope" as never }));
     expect(outer.querySelector(".marker-content")).toBeNull();
-    expect(warn).toHaveBeenCalledWith('Unknown marker icon "nope".');
+    expect(warn).toHaveBeenCalledWith('[MapTiler][WARN][Marker]: Unknown marker icon "nope".');
     warn.mockRestore();
   });
 

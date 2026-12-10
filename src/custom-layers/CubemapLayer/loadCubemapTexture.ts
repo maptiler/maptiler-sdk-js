@@ -1,4 +1,7 @@
 import { CubemapFaceNames, CubemapFaces } from "./types";
+import { Logger } from "../../utils/Logger";
+
+const logger = new Logger(["CubemapLayer", "loadCubemapTexture"]);
 
 type WebGLCtx = WebGLRenderingContext | WebGL2RenderingContext;
 
@@ -82,14 +85,14 @@ export function loadCubemapTexture({ gl, faces, onReady, forceRefresh }: LoadCub
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture);
 
   if (!faces) {
-    console.warn("[CubemapLayer][loadCubemapTexture]: Faces are null");
+    logger.warn("Faces are null");
     return;
   }
 
   const numFaces = Object.keys(faces).length;
 
   if (numFaces !== 6) {
-    console.warn(`[CubemapLayer][loadCubemapTexture]: Faces should contain exactly 6 images, but found ${numFaces}`);
+    logger.warn(`Faces should contain exactly 6 images, but found ${numFaces}`);
     return;
   }
 
@@ -135,7 +138,7 @@ export function loadCubemapTexture({ gl, faces, onReady, forceRefresh }: LoadCub
         const { image, key } = imagesAndFaceKeys[i] ?? {};
 
         if (!image || !key) {
-          console.warn(`[CubemapLayer][loadCubemapTexture]: Image or key is null`);
+          logger.warn("Image or key is null");
           continue;
         }
 
@@ -165,7 +168,7 @@ export function loadCubemapTexture({ gl, faces, onReady, forceRefresh }: LoadCub
       memoizedTextures.set(gl, texture);
     })
     .catch((error) => {
-      console.error(`[CubemapLayer][loadCubemapTexture]: Error loading cubemap texture`, error);
+      logger.error("Error loading cubemap texture", error);
     });
 }
 

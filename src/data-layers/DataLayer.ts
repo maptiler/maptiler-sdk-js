@@ -20,6 +20,9 @@ import { gpxOrKml } from "../converters";
 import { isUUID } from "../tools";
 import { findSublayerOwner, registerDataLayer, unregisterDataLayer } from "./registry";
 import { fadeAtZoomEdges, MAX_ZOOM, MIN_ZOOM, usesZoom } from "./style";
+import { Logger } from "../utils/Logger";
+
+const logger = new Logger("DataLayer");
 
 //#region Types
 
@@ -193,9 +196,6 @@ export abstract class DataLayer<TStyle extends object, TMode extends string> imp
 
   /** Whether the user set the fade, so is told when an opacity of their own replaces it. */
   private isFadeSet: boolean;
-
-  /** Warnings already logged, so one raised by every restyle is logged once per layer. */
-  private readonly loggedWarnings = new Set<string>();
 
   /**
    * Layer the controller sat beneath when last added or moved by the user, or
@@ -464,7 +464,7 @@ export abstract class DataLayer<TStyle extends object, TMode extends string> imp
     for (const key of keys) {
       // judged against the whole change, so a key that's only required without another set in the same call (such as `color` without `pattern`) doesn't depend on the keys' order
       if (style[key] === undefined && this.isRequiredStyleKey?.(key, merged)) {
-        console.warn(`"${String(key)}" is required and can't be reset, so it keeps its value.`);
+        logger.scope("setStyle").warn(`"${String(key)}" is required and can't be reset, so it keeps its value.`);
         continue;
       }
       if (style[key] === undefined) Reflect.deleteProperty(this.style, key);
@@ -624,14 +624,12 @@ export abstract class DataLayer<TStyle extends object, TMode extends string> imp
   };
 
   /**
-   * Logs `message` unless this layer has logged it already — for warnings
-   * raised while building the sublayers, which happens on every restyle.
+   * Logs `message` only the first time — for warnings raised while building the sublayers,
+   * which happens on every restyle. Start `message` with the layer id, so each layer logs its own.
    */
   // an arrow, so renderers can be handed it
   protected readonly warnOnce = (message: string): void => {
-    if (this.loggedWarnings.has(message)) return;
-    this.loggedWarnings.add(message);
-    console.warn(message);
+    logger.once().warn(message);
   };
 
   /** Whether another layer sharing the source is on `map`, so still draws it. */

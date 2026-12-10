@@ -1,6 +1,9 @@
 import { Map as MapSDK } from "../Map";
 import type { StyleSpecification } from "maplibre-gl";
 import type { CubemapLayerConstructorOptions, RadialGradientLayerConstructorOptions } from "../custom-layers";
+import { Logger } from "../utils/Logger";
+
+const logger = new Logger("extractCustomLayerStyle");
 
 export type StyleSpecificationWithMetaData = StyleSpecification & {
   metadata?: {
@@ -25,16 +28,12 @@ export default function extractCustomLayerStyle<T extends CubemapLayerConstructo
   const style = map.getStyle() as StyleSpecificationWithMetaData;
 
   if (!style) {
-    if (__MT_NODE_ENV__ === "development") {
-      console.warn("[extractCustomLayerStyle]: `Map.getStyle()` is returning undefined, are you initiating before style is ready?");
-    }
+    logger.debug("`Map.getStyle()` is returning undefined, are you initiating before style is ready?");
     return null;
   }
 
   if (!style.metadata?.maptiler) {
-    if (__MT_NODE_ENV__ === "development") {
-      console.warn(`[extractCustomLayerStyle]: Attempting to find styling for "${property}" in "metadata.maptiler". But no MapTiler metadata entry was found in the style.`);
-    }
+    logger.debug(`Attempting to find styling for "${property}" in "metadata.maptiler". But no MapTiler metadata entry was found in the style.`);
     return null;
   }
 

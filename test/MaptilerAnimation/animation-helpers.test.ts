@@ -163,9 +163,9 @@ describe("[animation-helpers]: parseGeoJSONFeatureToKeyframes", () => {
       type: "LineString",
     };
     parseGeoJSONFeatureToKeyframes(fixtureOne);
-    expect(consoleSpy).toHaveBeenCalledWith("[parseGeoJSONFeatureToKeyframes]: No '@easing' property found in GeoJSON properties, using default easing Linear");
+    expect(consoleSpy).toHaveBeenCalledWith("[MapTiler][WARN][parseGeoJSONFeatureToKeyframes]: No '@easing' property found in GeoJSON properties, using default easing Linear");
     expect(consoleSpy).toHaveBeenCalledWith(
-      "[parseGeoJSONFeatureToKeyframes]: No '@delta' property found in GeoJSON properties, delta for each frame will default to its index divided by the total",
+      "[MapTiler][WARN][parseGeoJSONFeatureToKeyframes]: No '@delta' property found in GeoJSON properties, delta for each frame will default to its index divided by the total",
     );
     expect(consoleSpy).toHaveBeenCalledTimes(2);
   });
