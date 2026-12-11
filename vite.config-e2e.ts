@@ -17,6 +17,8 @@ export default defineConfig({
         imageViewer: 'public/imageViewer.html',
         languageExpressions: 'public/languageExpressions.html',
         markers: 'public/markers.html',
+        terrain: 'public/terrain.html',
+        contextLoss: 'public/contextLoss.html',
       },
     },
   },

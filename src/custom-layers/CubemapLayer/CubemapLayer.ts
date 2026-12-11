@@ -241,7 +241,7 @@ class CubemapLayer implements CustomLayerInterface {
       return true;
     });
 
-    this.cubemap = createObject3D({
+    const cubemap = createObject3D({
       gl: this.gl,
       vertexShaderSource,
       // Because we only want to use the read the texture in gl if we're supposed to
@@ -254,6 +254,13 @@ class CubemapLayer implements CustomLayerInterface {
       indices: INDICES,
     });
 
+    // the WebGL context is lost: nothing to draw. The map re-adds the layer once the context is restored
+    if (cubemap === null) {
+      this.cubemap = undefined;
+      return;
+    }
+
+    this.cubemap = cubemap;
     this.cubeMapNeedsUpdate = facesNeedUpdate;
 
     if (this.useCubemapTexture) {
@@ -461,8 +468,9 @@ class CubemapLayer implements CustomLayerInterface {
       throw new Error("[CubemapLayer]: Map is undefined");
     }
 
+    // not set up, as the WebGL context was lost when the layer was added
     if (this.cubemap === undefined) {
-      throw new Error("[CubemapLayer]: Cubemap is undefined");
+      return;
     }
 
     if (this.texture === undefined && __MT_NODE_ENV__ === "development") {

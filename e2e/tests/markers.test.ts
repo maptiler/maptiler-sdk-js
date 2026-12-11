@@ -12,7 +12,7 @@ type MarkerColors = {
   fills: { inner: string | null; outer: string | null };
 };
 
-async function loadFixture(page: Page, queryParams?: { style?: "streets"; view?: "icons" }) {
+async function loadFixture(page: Page, queryParams?: { style?: "streets"; view?: "icons" | "transforms" }) {
   await loadFixtureAndGetMapHandle({
     fixture: "markers",
     page,
@@ -244,6 +244,53 @@ test("draws icons in the content colour", async ({ page }) => {
     expect.soft((await readIcon(page, `icon-${icon}-maptiler`)).fill, `${icon} on the maptiler shape`).toBe(rgb(STREETS.accent));
     // explicit content colour
     expect.soft((await readIcon(page, `icon-${icon}-custom`)).fill, `${icon} with a custom content colour`).toBe(rgb("#ef476f"));
+  }
+});
+
+//#endregion
+
+//#region Custom element transforms
+
+// the fixture's custom element is a 32px box
+const ELEMENT_SIZE = 32;
+
+/** Reads the on-screen size of a marker's rendered content: the transform wrapper. */
+async function readRenderedSize(page: Page, id: string): Promise<{ width: number; height: number }> {
+  return page.evaluate((id) => {
+    const marker = (window as unknown as { __markers: Record<string, import("../../src/index").Marker> }).__markers[id];
+    if (!marker) throw new Error(`No marker "${id}"`);
+    const wrapper = marker.getElement().querySelector(".marker-transform-wrapper");
+    if (!wrapper) throw new Error(`No transform wrapper on "${id}"`);
+    const box = wrapper.getBoundingClientRect();
+    return { width: box.width, height: box.height };
+  }, id);
+}
+
+test("renders custom element markers rotated and scaled", async ({ page }) => {
+  await loadFixture(page, { view: "transforms" });
+
+  await expect(page).toHaveScreenshot("markers-custom-element-transforms.png", { animations: "disabled" });
+});
+
+test("applies rotation and scale to custom element markers, from options and from setters", async ({ page }) => {
+  await loadFixture(page, { view: "transforms" });
+
+  const rotated = ELEMENT_SIZE * Math.SQRT2;
+  const scaled = ELEMENT_SIZE * 1.5;
+  const expected: Record<string, number> = {
+    "element-plain": ELEMENT_SIZE,
+    "element-rotation-option": rotated,
+    "element-scale-option": scaled,
+    "element-rotation-and-scale-option": rotated * 1.5,
+    "element-set-rotation": rotated,
+    "element-set-scale": scaled,
+    "element-set-rotation-and-scale": rotated * 1.5,
+  };
+
+  for (const [id, size] of Object.entries(expected)) {
+    const box = await readRenderedSize(page, id);
+    expect.soft(box.width, `${id} width`).toBeCloseTo(size, 0);
+    expect.soft(box.height, `${id} height`).toBeCloseTo(size, 0);
   }
 });
 

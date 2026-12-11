@@ -71,6 +71,13 @@ interface ImageLoadingPromiseReturnValue {
  * });
  */
 export function loadCubemapTexture({ gl, faces, onReady, forceRefresh }: LoadCubemapTextureOptions) {
+  // a restored WebGL context keeps its JS object but loses every texture: drop the dead one
+  const memoizedTexture = memoizedTextures.get(gl);
+  if (memoizedTexture && !gl.isTexture(memoizedTexture)) {
+    memoizedTextures.delete(gl);
+    memoizedImages.delete(gl);
+  }
+
   if (memoizedTextures.get(gl) && !forceRefresh && facesKey === JSON.stringify(faces)) {
     onReady(memoizedTextures.get(gl)!, memoizedImages.get(gl)!);
     return;

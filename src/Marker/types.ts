@@ -356,7 +356,10 @@ export type MarkerContentTypeTemplate = {
  * Useful when content is managed by a rendering engine such as React.
  */
 export type MarkerContentTypeElement = {
-  /** An HTML or SVG element to use as marker content. */
+  /**
+   * An HTML or SVG element to use as marker content. The SDK puts it inside
+   * its own root element and applies rotation and scale to it.
+   */
   element: HTMLElement | SVGElement;
   icon?: never;
   url?: never;

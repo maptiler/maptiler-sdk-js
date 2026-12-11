@@ -10,6 +10,7 @@ setWorkerUrl(workerUrl);
 // `?style=streets` uses the (mocked) MapTiler Streets style, so markers get the streets colours;
 // otherwise a plain white style with no MapTiler style id, so markers get the `base` colours.
 // `?view=icons` shows every built-in icon instead.
+// `?view=transforms` shows custom element markers rotated and scaled, next to a built-in shape for reference.
 
 const SHAPES: MapTilerMarkerShape[] = ["circle", "square", "bubble-circle", "bubble-square", "maptiler", "maptiler-full"];
 const SIZES: MapTilerMarkerSize[] = ["l", "m", "s", "xs"];
@@ -86,6 +87,26 @@ function buildIconRows(): MarkerCase[][] {
   ];
 }
 
+// rotation and scale given to the constructor, or set once the marker is on the map
+type TransformCase = MarkerCase & { rotation?: number; scale?: [number, number] };
+
+function buildTransformRows(): TransformCase[][] {
+  return [
+    [
+      { id: "element-plain", options: { element: elementMarker("E") } },
+      { id: "element-rotation-option", options: { element: elementMarker("R"), rotation: 45 } },
+      { id: "element-scale-option", options: { element: elementMarker("S"), scale: [1.5, 1.5] } },
+      { id: "element-rotation-and-scale-option", options: { element: elementMarker("B"), rotation: 45, scale: [1.5, 1.5] } },
+    ],
+    [
+      { id: "shape-rotation", options: { shape: "square", size: "m" }, rotation: 45 },
+      { id: "element-set-rotation", options: { element: elementMarker("R") }, rotation: 45 },
+      { id: "element-set-scale", options: { element: elementMarker("S") }, scale: [1.5, 1.5] },
+      { id: "element-set-rotation-and-scale", options: { element: elementMarker("B") }, rotation: 45, scale: [1.5, 1.5] },
+    ],
+  ];
+}
+
 const params = new URLSearchParams(window.location.search);
 
 const map = new MapTiler({
@@ -123,15 +144,19 @@ async function main() {
 
   await map.onReadyAsync();
 
-  const icons = params.get("view") === "icons";
+  const view = params.get("view");
+  const icons = view === "icons";
   const [origin, spacing] = icons ? [ICON_ORIGIN, ICON_SPACING] : [ORIGIN, SPACING];
+  const rows: TransformCase[][] = icons ? buildIconRows() : view === "transforms" ? buildTransformRows() : buildRows();
 
-  (icons ? buildIconRows() : buildRows()).forEach((row, rowIndex) => {
-    row.forEach(({ id, options }, colIndex) => {
+  rows.forEach((row, rowIndex) => {
+    row.forEach(({ id, options, rotation, scale }, colIndex) => {
       const lngLat = map.unproject([origin[0] + colIndex * spacing, origin[1] + rowIndex * spacing]);
       // the constructor overloads take element and SVG options separately, not their union
       const marker = options.element ? new Marker({ ...options, lngLat } as MapTilerMarkerElementOptions) : new Marker({ ...options, lngLat } as MapTilerMarkerSVGOptions);
       map.addMarker(marker);
+      if (rotation !== undefined) marker.setRotation(rotation);
+      if (scale) marker.setScale(scale);
       markers[id] = marker;
     });
   });
