@@ -163,6 +163,32 @@ export function createMarkerElement(options: MapTilerMarkerOptions): HTMLDivElem
   return outer;
 }
 
+/**
+ * Creates the root for a marker built from a user-supplied element. The
+ * element itself becomes the transform wrapper, inside an outer `div` that
+ * MapLibre positions — the same structure as {@link createMarkerElement}.
+ * MapLibre writes its positioning transform to the outer root on every
+ * update, so rotation and scale must live on the inner element.
+ * @param element - The user-supplied custom element.
+ * @param options - Resolved marker options.
+ * @returns The outer root element, ready to be handed to MapLibre.
+ */
+export function createCustomMarkerElement(element: HTMLElement | SVGElement, options: MapTilerMarkerOptions): HTMLDivElement {
+  element.classList.add(CUSTOM_ELEMENT_CLASSNAME);
+  applyMarkerStyleVariables(element, options);
+
+  // only write a transform when one is asked for, so the element's own inline transform is kept otherwise
+  if (options.rotation !== undefined || options.scale !== undefined) {
+    const [sx, sy] = options.scale ?? [1, 1];
+    element.dataset.scaleX = String(sx);
+    element.dataset.scaleY = String(sy);
+    element.dataset.rotation = String(options.rotation ?? 0);
+    applyTransform(element);
+  }
+
+  return wrap(element);
+}
+
 //#endregion
 
 //#region updateMarkerElement
@@ -764,7 +790,7 @@ function buildPath(d: string): SVGPathElement {
 //#region applyTransform
 
 /** Composes `data-scaleX/scaleY/rotation/lift` into one CSS `transform`, so setting one never clobbers the others. `translateY` first (outermost) keeps lift a fixed px offset unaffected by scale. */
-function applyTransform(wrapper: HTMLElement): void {
+function applyTransform(wrapper: HTMLElement | SVGElement): void {
   const sx = wrapper.dataset.scaleX ?? "1";
   const sy = wrapper.dataset.scaleY ?? "1";
   const rot = wrapper.dataset.rotation ?? "0";
@@ -1031,7 +1057,7 @@ function placeTextLabel(text: SVGTextElement, label: string, layout: MarkerLayou
  * inner wrapper's scale/rotation transform.
  * @param element - Element to wrap.
  */
-export function wrap(element: HTMLElement) {
+export function wrap(element: HTMLElement | SVGElement) {
   const div = document.createElement("div");
   div.appendChild(element);
   return div;

@@ -39,8 +39,8 @@ import {
   applyAltitudeHidden,
   applyAltitudeOccluded,
   applyLifecycleLift,
-  applyMarkerStyleVariables,
   applyMinimizedDot,
+  createCustomMarkerElement,
   createMarkerElement,
   updateMarkerElement,
   resolveMarkerWrapper,
@@ -228,6 +228,9 @@ export class Marker extends MLMarker {
    *
    * `shape`/`size` don't apply. Color/shadow options still apply as CSS
    * custom properties for the element's own styles to consume.
+   *
+   * The element is placed inside an SDK root `div` (returned by `getElement()`),
+   * and receives the rotation and scale transforms.
    */
   constructor(options: MapTilerMarkerElementOptions);
   /** Creates a marker styled via the built-in SVG system (`shape`, `size`, colour tokens, shadow). With no options, uses the default appearance. */
@@ -245,20 +248,18 @@ export class Marker extends MLMarker {
       offset: options.offset ?? (managesOffset ? getShapeAnchorOffset(options.shape ?? DEFAULT_SHAPE, sizeKey) : undefined),
     } as MarkerOptions;
 
-    const element = options.element ?? createMarkerElement(options);
+    const element = options.element ? createCustomMarkerElement(options.element, options) : createMarkerElement(options);
 
     super({
-      element,
       ...superOptions,
+      // after the spread: `superOptions` still carries the user's custom element, which MapLibre must not position
+      element,
       ...MAPLIBRE_MARKER_CONSTRUCTOR_OVERRIDES,
     });
 
     this[MarkerElementSymbol] = element;
     this.classList.add(MARKER_FONT_CLASSNAME);
     this.baseOffset = superOptions.offset ?? [0, 0];
-
-    // custom elements skip createMarkerElement, so seed their style variables here
-    if (options.element) applyMarkerStyleVariables(options.element, options);
 
     // Mask the outer element immediately when an `enter` animation is
     // configured — avoids a one-frame flash before the animation's first
