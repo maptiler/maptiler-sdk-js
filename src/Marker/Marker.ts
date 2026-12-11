@@ -87,9 +87,6 @@ import {
   AttachToMapSymbol,
 } from "./marker-symbols";
 
-// `addTo` deprecation warning is logged once per session
-let hasWarnedAddToDeprecation = false;
-
 import {
   ADAPTIVE_COLOR_KEYS,
   COLLISION_FADE_DURATION_MS,
@@ -108,6 +105,9 @@ import {
   MARKER_FONT_CLASSNAME,
   SIZE_PX,
 } from "./marker-constants";
+import { Logger } from "../utils/Logger";
+
+const logger = new Logger("Marker");
 
 /** `PointLike` is a `Point` (from point-geometry) or a plain `[number, number]` — normalizes either to a tuple. */
 function pointLikeToXY(point: PointLike): [number, number] {
@@ -342,10 +342,7 @@ export class Marker extends MLMarker {
    * @param map - Target map instance.
    */
   addTo(map: SDKMap): this {
-    if (!hasWarnedAddToDeprecation) {
-      hasWarnedAddToDeprecation = true;
-      console.warn("[Marker]: `marker.addTo(map)` is deprecated and will be removed in a future major version. Use `map.addMarker(marker)` instead.");
-    }
+    logger.once().warn("`marker.addTo(map)` is deprecated and will be removed in a future major version. Use `map.addMarker(marker)` instead.");
     map.addMarker(this);
     return this;
   }

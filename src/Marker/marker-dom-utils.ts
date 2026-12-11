@@ -31,6 +31,9 @@ import {
   TEXT_FONT_WEIGHT,
   TEXT_LETTER_SPACING_EM,
 } from "./marker-constants";
+import { Logger } from "../utils/Logger";
+
+const logger = new Logger("Marker");
 
 //#region Layout
 
@@ -858,7 +861,7 @@ function appendIconContent(svg: SVGSVGElement, icon: string, layout: MarkerLayou
   const d = getMarkerIconPath(icon);
 
   if (!d) {
-    console.warn(`Unknown marker icon "${icon}".`);
+    logger.once().warn(`Unknown marker icon "${icon}".`);
     return null;
   }
 
@@ -887,7 +890,7 @@ function appendTemplateContent(svg: SVGSVGElement, template: string, params: Rec
   const factory = getMarkerTemplate(template);
 
   if (!factory) {
-    console.warn(`Unknown marker template "${template}".`);
+    logger.once().warn(`Unknown marker template "${template}".`);
     return;
   }
 

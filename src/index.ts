@@ -240,6 +240,10 @@ export { prewarm } from "./utils/defaultWorkerUrl";
 export { config, SdkConfig } from "./config";
 export * from "./language";
 export type { Unit } from "./types";
+// For the official MapTiler modules, so their messages follow `config.logLevel` and share the SDK format.
+// Not part of the public API (hidden from the documentation).
+export { Logger } from "./utils/Logger";
+export type { LogLevel } from "./utils/Logger";
 export * from "./converters";
 export * as helpers from "./helpers";
 export type * from "./helpers";

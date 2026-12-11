@@ -70,6 +70,9 @@ import { MarkerManager } from "./Marker/MarkerManager";
 import { moveLayerWithSublayers, prepareDataLayersForStyleChange, resolveBeforeId } from "./data-layers/registry";
 import { DataLayer } from "./data-layers/DataLayer";
 import { EXPERIMENTAL_TILE_PRELOADING_VERSION } from "./tile-preloading/version";
+import { Logger } from "./utils/Logger";
+
+const logger = new Logger("Map");
 
 export type LoadWithTerrainEvent = {
   type: "loadWithTerrain";
@@ -729,13 +732,13 @@ export class Map extends MapMLGL {
 
     const { style, requiresUrlMonitoring, isFallback } = styleToStyle(options.style);
     if (isFallback && options.style) {
-      console.warn(
+      logger.warn(
         "Invalid style. A style must be a valid URL to a style.json, a JSON string representing a valid StyleSpecification or a valid StyleSpecification object. Fallback to default MapTiler style.",
       );
     }
 
     if (!config.apiKey) {
-      console.warn("MapTiler Cloud API key is not set. Visit https://maptiler.com and try Cloud for free!");
+      logger.warn("MapTiler Cloud API key is not set. Visit https://maptiler.com and try Cloud for free!");
     }
 
     const hashPreConstructor = location.hash;
@@ -775,7 +778,7 @@ export class Map extends MapMLGL {
       setWorkerCount(config.experimental_defaultWorkerCount);
       // we are okay with type coercion here, it's just a message to the console
       // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-      console.info(`Using ${config.experimental_defaultWorkerCount} workers for experimental tile preloading.`);
+      logger.info(`Using ${config.experimental_defaultWorkerCount} workers for experimental tile preloading.`);
     }
 
     super(superOptions);
@@ -802,7 +805,7 @@ export class Map extends MapMLGL {
       } else {
         warning += " Leaving the style as is.";
       }
-      console.warn(warning);
+      logger.warn(warning);
     };
 
     this.on("style.load", () => {
@@ -846,7 +849,7 @@ export class Map extends MapMLGL {
     });
 
     if (config.caching && !CACHE_API_AVAILABLE) {
-      console.warn("The cache API is only available in secure contexts. More info at https://developer.mozilla.org/en-US/docs/Web/API/Cache");
+      logger.warn("The cache API is only available in secure contexts. More info at https://developer.mozilla.org/en-US/docs/Web/API/Cache");
     }
 
     if (config.caching && CACHE_API_AVAILABLE) {
@@ -901,7 +904,7 @@ export class Map extends MapMLGL {
         }
       } catch (e) {
         // not raising
-        console.warn((e as Error).message);
+        logger.scope("geolocate").warn((e as Error).message);
       }
 
       // As a fallback, we want to center the map on the visitor. First with IP geolocation...
@@ -911,7 +914,7 @@ export class Map extends MapMLGL {
         ipLocatedCameraHash = this.getCameraHash();
       } catch (e) {
         // not raising
-        console.warn((e as Error).message);
+        logger.scope("geolocate").warn((e as Error).message);
       }
 
       // A more precise localization
@@ -1241,11 +1244,11 @@ export class Map extends MapMLGL {
           /**
            * https://github.com/maplibre/maplibre-gl-js/blob/main/src/ui/map.ts#L3334
            */
-          console.warn("[webglcontextlost]", "WebGL context lost after map removal. This is harmless.");
+          logger.scope("webglcontextlost").debug("WebGL context lost after map removal. This is harmless.");
           return;
         }
 
-        console.warn("[webglcontextlost]", "Unexpected loss of WebGL context!");
+        logger.scope("webglcontextlost").warn("Unexpected loss of WebGL context!");
 
         this.fire("webglContextLost", event);
       });
@@ -1395,15 +1398,19 @@ export class Map extends MapMLGL {
     // the style remains unchanged.
     if (styleInfo.isFallback) {
       if (this.getStyle()) {
-        console.warn(
-          "[Map.setStyle]: Invalid style. A style must be a valid URL to a style.json, a JSON string representing a valid StyleSpecification or a valid StyleSpecification object. Keeping the curent style instead.",
-        );
+        logger
+          .scope("setStyle")
+          .warn(
+            "Invalid style. A style must be a valid URL to a style.json, a JSON string representing a valid StyleSpecification or a valid StyleSpecification object. Keeping the curent style instead.",
+          );
         return this;
       }
 
-      console.warn(
-        "[Map.setStyle]: Invalid style. A style must be a valid URL to a style.json, a JSON string representing a valid StyleSpecification or a valid StyleSpecification object. Fallback to default MapTiler style.",
-      );
+      logger
+        .scope("setStyle")
+        .warn(
+          "Invalid style. A style must be a valid URL to a style.json, a JSON string representing a valid StyleSpecification or a valid StyleSpecification object. Fallback to default MapTiler style.",
+        );
     }
 
     // remember the requested style id ("streets-v4-dark") — used by markers
@@ -1428,13 +1435,13 @@ export class Map extends MapMLGL {
     } catch (e) {
       cancelDataLayerRestore();
       this.styleInProcess = false;
-      console.error("[Map.setStyle]: Error while setting style:", e);
+      logger.scope("setStyle").error("Error while setting style:", e);
     }
 
     const setSpaceAndHaloFromStyle = () => {
       const styleSpec = styleInfo.style as StyleSpecificationWithMetaData;
       if (!styleSpec.projection || styleSpec.projection.type === "mercator") {
-        console.warn("[Map.setStyle]: Neither space nor halo is supported for mercator projection. Ignoring...");
+        logger.scope("setStyle").warn("Neither space nor halo is supported for mercator projection. Ignoring...");
         return;
       }
 
@@ -1471,7 +1478,7 @@ export class Map extends MapMLGL {
           this.initHalo({ before: targetBeforeLayer, spec: styleSpec.metadata?.maptiler?.halo });
         }
       } catch (e) {
-        console.error(e);
+        logger.scope("setStyle").error("Error while applying the space and halo of the style:", e);
       }
     };
 
@@ -1491,7 +1498,7 @@ export class Map extends MapMLGL {
       try {
         handleStyleLoad();
       } catch (e) {
-        console.error(e);
+        logger.scope("setStyle").error("Error while applying the space and halo of the style:", e);
       }
     });
 
@@ -1592,19 +1599,14 @@ export class Map extends MapMLGL {
       return;
     }
 
-    // MapLibre retries unresolved ids on every tile that needs them, so only warn once per id
-    const warnedIds = new Set<string>();
-
     super.setMissingStyleImageResolver(async (id) => {
       for (const resolve of resolvers) {
         // one resolver failing shouldn't stop the others from trying
         try {
           await resolve(id);
         } catch (e) {
-          if (!warnedIds.has(id)) {
-            warnedIds.add(id);
-            console.warn(`Missing image resolver failed for "${id}":`, e);
-          }
+          // MapLibre retries unresolved ids on every tile that needs them, so only warn once per id
+          logger.scope("missingStyleImageResolver").once(id).warn(`Missing image resolver failed for "${id}":`, e);
         }
         if (this.hasImage(id)) return;
       }
@@ -1899,7 +1901,7 @@ export class Map extends MapMLGL {
     const language = toLanguageInfo(lang, Language);
 
     if (!language) {
-      console.warn(`The language "${language}" is not supported.`);
+      logger.scope("setLanguage").warn(`The language "${language}" is not supported.`);
       return;
     }
 
@@ -1921,7 +1923,7 @@ export class Map extends MapMLGL {
     }
 
     if (this.primaryLanguage.flag === Language.STYLE_LOCK.flag) {
-      console.warn("The language cannot be changed because this map has been instantiated with the STYLE_LOCK language flag.");
+      logger.scope("setLanguage").warn("The language cannot be changed because this map has been instantiated with the STYLE_LOCK language flag.");
       return;
     }
 
@@ -1932,7 +1934,7 @@ export class Map extends MapMLGL {
     // this is why it's addressed first
     if (language.flag === Language.STYLE.flag) {
       if (!styleLanguage) {
-        console.warn("The style has no default languages or has an invalid one.");
+        logger.scope("setLanguage").warn("The style has no default languages or has an invalid one.");
         return;
       }
 
@@ -2174,7 +2176,7 @@ export class Map extends MapMLGL {
    */
   enableTerrain(exaggeration = this.terrainExaggeration) {
     if (exaggeration < 0) {
-      console.warn("Terrain exaggeration cannot be negative.");
+      logger.scope("enableTerrain").warn("Terrain exaggeration cannot be negative.");
       return;
     }
 

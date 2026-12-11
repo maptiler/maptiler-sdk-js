@@ -21,15 +21,13 @@ import {
 
 import { gpxOrKml } from "../converters";
 import { ColorRampCollection, type ColorRamp } from "../ColorRamp";
+import { Logger } from "../utils/Logger";
 
-/** Helpers already warned about — each warns once per session. */
-const warnedDeprecatedHelpers = new Set<string>();
+const logger = new Logger("helpers");
 
 /** Warns, once per session, that a vector layer helper is deprecated in favour of a data layer. */
 function warnDeprecatedHelper(helper: string, replacement: string): void {
-  if (warnedDeprecatedHelpers.has(helper)) return;
-  warnedDeprecatedHelpers.add(helper);
-  console.warn(`[helpers]: \`helpers.${helper}\` is deprecated and will be removed in a future major version. Use \`${replacement}\` instead.`);
+  logger.once().warn(`\`helpers.${helper}\` is deprecated and will be removed in a future major version. Use \`${replacement}\` instead.`);
 }
 
 /**
@@ -863,7 +861,7 @@ export function addPolygon(
           addLayers(pattern);
         })
         .catch((err: Error) => {
-          console.error("Could not load the pattern image.", err.message);
+          logger.scope("addPolygon").error("Could not load the pattern image.", err.message);
           addLayers();
         });
     }
@@ -1236,18 +1234,18 @@ export function addHeatmap(
 
       // In case this numerical weight was provided by the user and not be the default value:
       if (typeof options.weight === "number") {
-        console.warn("The option `.property` is ignored when `.propertyValueWeights` is not of type `PropertyValueWeights`");
+        logger.scope("addHeatmap").warn("The option `.property` is ignored when `.propertyValueWeights` is not of type `PropertyValueWeights`");
       }
     } else if (Array.isArray(propertyValueWeight)) {
       heatmapWeight = rampedPropertyValueWeight(propertyValueWeight, property);
     } else {
-      console.warn("The option `.property` is ignored when `.propertyValueWeights` is not of type `PropertyValueWeights`");
+      logger.scope("addHeatmap").warn("The option `.property` is ignored when `.propertyValueWeights` is not of type `PropertyValueWeights`");
     }
   } else {
     if (typeof propertyValueWeight === "number") {
       heatmapWeight = propertyValueWeight;
     } else if (Array.isArray(propertyValueWeight)) {
-      console.warn("The options `.propertyValueWeights` can only be used when `.property` is provided.");
+      logger.scope("addHeatmap").warn("The options `.propertyValueWeights` can only be used when `.property` is provided.");
     }
   }
 
@@ -1277,7 +1275,7 @@ export function addHeatmap(
     radiusHeatmap = radiusDrivenByPropertyHeatmap(radius as unknown as PropertyValues, property, zoomCompensation);
   } else if (!property && Array.isArray(radius) && "propertyValue" in radius[0]) {
     radiusHeatmap = rampedOptionsToLayerPaintSpec(defaultRadiusZoomRamping as ZoomNumberValues);
-    console.warn("The option `.radius` can only be property-driven if the option `.property` is provided.");
+    logger.scope("addHeatmap").warn("The option `.radius` can only be property-driven if the option `.property` is provided.");
   } else {
     radiusHeatmap = rampedOptionsToLayerPaintSpec(defaultRadiusZoomRamping as ZoomNumberValues);
   }

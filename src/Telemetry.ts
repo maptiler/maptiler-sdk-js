@@ -1,6 +1,9 @@
 import { getVersion } from ".";
 import type { Map as MapSDK } from "./Map";
 import { config, MAPTILER_SESSION_ID } from "./config";
+import { Logger } from "./utils/Logger";
+
+const logger = new Logger("Telemetry");
 
 /**
  * A Telemetry instance sends some usage and merics to a dedicated endpoint at MapTiler Cloud.
@@ -30,10 +33,10 @@ export class Telemetry {
         try {
           const response = await fetch(endpointURL, { method: "POST" });
           if (!response.ok) {
-            console.warn("The metrics could not be sent to MapTiler Cloud");
+            logger.warn("The metrics could not be sent to MapTiler Cloud");
           }
         } catch (e) {
-          console.warn("The metrics could not be sent to MapTiler Cloud", e);
+          logger.warn("The metrics could not be sent to MapTiler Cloud", e);
         }
       },
       Math.max(1000, delay),

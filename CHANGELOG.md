@@ -1,6 +1,18 @@
 # MapTiler SDK Changelog
 
 
+## 5.2.0
+
+### ✨ Features and improvements
+- Adds `config.logLevel` (`"debug"`, `"info"`, `"warn"`, `"error"` or `"silent"`) to choose which messages the SDK logs to the console, and `config.logStackTraces` to add the call stack to them. Unless set, the SDK logs warnings and errors.
+- The SDK messages share one format, which names the part of the SDK that logs them: `[MapTiler][WARN][Map][setStyle]: …`.
+- Warnings raised on every frame or restyle, and deprecation warnings, are logged only once.
+
+### ⚙️ Others
+- The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.
+- "Using N workers for experimental tile preloading" is now an info message, not logged unless `config.logLevel` is `"info"` or `"debug"`.
+
+
 ## 5.1.0
 
 ### ✨ Features and improvements

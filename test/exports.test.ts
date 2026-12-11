@@ -169,6 +169,9 @@ const expectedExports = Array.from(
     "HeatmapLayer",
     "PolygonLayer",
     "LineLayer",
+
+    // For the official MapTiler modules
+    "Logger",
   ]),
 );
 

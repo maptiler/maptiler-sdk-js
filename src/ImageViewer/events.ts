@@ -2,6 +2,9 @@ import { Map } from "../Map";
 import ImageViewer from "./ImageViewer";
 import { Event as EventML, type LngLat, type MapEventType } from "maplibre-gl";
 import type { ImageViewerCutline } from "./cutline";
+import { Logger } from "../utils/Logger";
+
+const logger = new Logger("ImageViewer");
 
 type ImageViewerOriginalEvent = MouseEvent | TouchEvent | WheelEvent | WebGLContextEvent | null;
 
@@ -235,7 +238,7 @@ export function setupGlobalMapEventForwarder({ map, viewer, lngLatToPx }: SetupG
         }
       });
     } catch (e) {
-      console.error(`Error forwarding event to ImageViewer, event of type "${eventType}" is not supported`, e);
+      logger.error(`Error forwarding event to ImageViewer, event of type "${eventType}" is not supported`, e);
     }
   });
 }
