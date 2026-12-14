@@ -3,6 +3,9 @@ import { EasingFunctionName, Keyframe, NumericArrayWithNull } from "./types";
 import { arraysAreTheSameLength } from "../utils/array";
 import { LngLat } from "../";
 import { lerp } from "../utils/math-utils";
+import { Logger } from "../utils/Logger";
+
+const logger = new Logger("parseGeoJSONFeatureToKeyframes");
 /**
  * Interpolates an array of numbers, replacing null values with interpolated values.
  *
@@ -176,12 +179,12 @@ export function parseGeoJSONFeatureToKeyframes(feature: KeyframeableGeoJSONFeatu
   const easings = properties["@easing"];
 
   if (!easings) {
-    console.warn(`[parseGeoJSONFeatureToKeyframes]: No '@easing' property found in GeoJSON properties, using default easing ${defaultEasing as string}`);
+    logger.warn(`No '@easing' property found in GeoJSON properties, using default easing ${defaultEasing as string}`);
   }
 
   const deltas = properties["@delta"];
   if (!deltas) {
-    console.warn(`[parseGeoJSONFeatureToKeyframes]: No '@delta' property found in GeoJSON properties, delta for each frame will default to its index divided by the total`);
+    logger.warn(`No '@delta' property found in GeoJSON properties, delta for each frame will default to its index divided by the total`);
   }
 
   if (!geometry.type) {
@@ -232,7 +235,7 @@ export function parseGeoJSONFeatureToKeyframes(feature: KeyframeableGeoJSONFeatu
   // NOTE: any 3rd "altitude" coordinate is ignored for smoothing
   // this means that the path will be smoothed only in 2D space
   if (parseableGeometry.some((coordinate) => coordinate.length > 2)) {
-    console.warn("[parseGeoJSONFeatureToKeyframes]: Smoothing is not supported for 3D paths, only 2D smoothing will be applied, ignoring altitude");
+    logger.warn("Smoothing is not supported for 3D paths, only 2D smoothing will be applied, ignoring altitude");
   }
 
   if (pathSmoothing) {

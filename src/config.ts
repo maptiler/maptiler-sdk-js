@@ -3,6 +3,7 @@ import type { LanguageInfo } from "./language";
 import { config as clientConfig, type FetchFunction } from "@maptiler/client";
 import { v4 as uuidv4 } from "uuid";
 import type { Unit } from "./types";
+import type { LogLevel } from "./utils/Logger";
 import { defaults } from "./constants/defaults";
 
 export const MAPTILER_SESSION_ID = uuidv4();
@@ -56,6 +57,18 @@ class SdkConfig extends EventEmitter {
    * In addition, each official module will be added to a list, alongside its version number.
    */
   telemetry = true;
+
+  /**
+   * The minimum level of the messages the SDK logs to the console:
+   * `"debug"`, `"info"`, `"warn"`, `"error"` or `"silent"` (logs nothing).
+   * When not set (default), the SDK logs the warnings and the errors.
+   */
+  logLevel?: LogLevel;
+
+  /**
+   * Adds the call stack to all the messages the SDK logs to the console. Default: `false`.
+   */
+  logStackTraces = false;
 
   /**
    * Unit to be used

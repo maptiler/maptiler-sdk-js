@@ -48,6 +48,7 @@ exports[`Module Exports > should match the snapshot of module exports 1`] = `
   "LineLayer",
   "LngLat",
   "LngLatBounds",
+  "Logger",
   "LogoControl",
   "LogoControlMLGL",
   "Map",

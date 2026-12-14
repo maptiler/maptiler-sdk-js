@@ -1,4 +1,7 @@
 import colorConvert from "color-convert";
+import { Logger } from "./Logger";
+
+const logger = new Logger("webgl-utils");
 // Note, we use these because they are already used by MapLibre
 // Saving us an additional dep.
 // Although treeshaking should remove the unused parts anyway.
@@ -28,7 +31,7 @@ export function loadShader({ gl, type, source }: { gl: WebGLContext; type: GLenu
     // the context can be lost while compiling
     if (gl.isContextLost()) return null;
 
-    console.error("Shader compilation error:", gl.getShaderInfoLog(shader));
+    logger.scope("loadShader").error("Shader compilation error:", gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
 
     throw new Error("Cannot compile shader");
@@ -75,7 +78,7 @@ export function createShaderProgram({
     // the context can be lost while linking
     if (gl.isContextLost()) return null;
 
-    console.error("Error: ", gl.getProgramInfoLog(shaderProgram));
+    logger.scope("createShaderProgram").error("Shader program link error:", gl.getProgramInfoLog(shaderProgram));
 
     throw new Error("Cannot link shader program");
   }
@@ -211,7 +214,7 @@ export function parseColorStringToVec4(color?: string): Vec4 {
   } catch (e) {}
 
   // Because we are not supporting HWB, HSV or CMYK at the moment.
-  console.warn([`[parseColorStringToVec4]: Color ${color} is either not a valid color or its type is not supported, defaulting to black`]);
+  logger.scope("parseColorStringToVec4").once().warn(`Color ${color} is either not a valid color or its type is not supported, defaulting to black`);
   return [0, 0, 0, 1.0];
 }
 

@@ -42,7 +42,9 @@ describe("vector layer helper deprecation warnings", () => {
 
     await call(helpers, createMapMock());
 
-    expect(warn).toHaveBeenCalledExactlyOnceWith(`[helpers]: \`helpers.${helper}\` is deprecated and will be removed in a future major version. Use \`${replacement}\` instead.`);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[MapTiler][WARN][helpers]: \`helpers.${helper}\` is deprecated and will be removed in a future major version. Use \`${replacement}\` instead.`,
+    );
   });
 
   it.each(CASES)("$helper warns only once per session", async ({ call }) => {

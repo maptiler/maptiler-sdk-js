@@ -34,6 +34,9 @@ import { heatmapIntensityFromColorRamp, radiusDrivenByPropertyHeatmap, rampedOpt
 import type { SublayerSpecification } from "../DataLayer";
 import { isExpression } from "../style";
 import type { HeatmapLayerStyle } from "./types";
+import { Logger } from "../../utils/Logger";
+
+const logger = new Logger("HeatmapLayer");
 
 //#region Types
 
@@ -170,7 +173,8 @@ function resolveWeight(style: HeatmapLayerStyle): DataDrivenPropertyValueSpecifi
   if (typeof weight === "number" || isExpression(weight)) return weight;
   if (weight !== undefined) {
     if (property) return rampedPropertyValueWeight(weight, property);
-    console.warn("HeatmapLayer: a `PropertyValues` `weight` needs `property`, so every point weighs 1.");
+    // the sublayers are rebuilt on every restyle
+    logger.once().warn("A `PropertyValues` `weight` needs `property`, so every point weighs 1.");
     return 1;
   }
   // a missing or negative value would subtract from the density
@@ -200,7 +204,8 @@ function resolveRadius(style: HeatmapLayerStyle): DataDrivenPropertyValueSpecifi
   if (!isPropertyValues(radius)) return rampedOptionsToLayerPaintSpec(radius);
   if (property) return radiusDrivenByPropertyHeatmap(radius, property, zoomCompensation);
 
-  console.warn("HeatmapLayer: a `PropertyValues` `radius` needs `property`, so the default radius is used.");
+  // the sublayers are rebuilt on every restyle
+  logger.once().warn("A `PropertyValues` `radius` needs `property`, so the default radius is used.");
   return rampedOptionsToLayerPaintSpec(DEFAULT_RADIUS);
 }
 
