@@ -829,6 +829,27 @@ describe("ImageViewer", () => {
       ]);
     });
 
+    it("should restrict panning to the image bounds", async () => {
+      const viewer = new ImageViewer({
+        container: container,
+        imageUUID: "test-uuid",
+        apiKey: "test-key",
+        debug: false,
+      });
+
+      await viewer.onReadyAsync();
+
+      const sdk = viewer.getSDKInternal();
+      const [west, south, east, north] = (sdk.addSource as Mock).mock.calls[0][1].bounds;
+
+      // the image's west edge is at -180, which is nudged inside the world so it is not wrapped to 180
+      expect(west).toBe(-180);
+      expect(sdk.setMaxBounds).toHaveBeenCalledExactlyOnceWith([
+        [-180 + 1e-10, south],
+        [east, north],
+      ]);
+    });
+
     it("should return the correct imagemetadata", async () => {
       const viewer = new ImageViewer({
         container: container,
