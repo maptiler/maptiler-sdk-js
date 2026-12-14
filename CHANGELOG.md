@@ -42,6 +42,7 @@
 - Fixes `Marker`s with a custom `element` ignoring `rotation` and `scale` (the options, `setRotation()` and `setScale()`). MapLibre overwrote the transform on the element when it positioned the marker. The element now sits inside an SDK root element, which `getElement()` returns, and receives the rotation and scale.
 - Fixes markers drawn at sea level, under the terrain and faded as covered, when terrain is enabled through the SDK (`terrain: true`, `enableTerrain()`, the terrain control or `setTerrainExaggeration()`). Since MapLibre 6.16, elevation lookups use their own copy of the terrain exaggeration, which the SDK animation left at 0. `queryTerrainElevation()`, `project()`, `setAltitude()` markers and ground lines are fixed too, and `getTerrain()` now returns the exaggeration in use.
 - Fixes space, halo and the `ImageViewer` cutline overlay logging "Shader compilation error: null" and throwing "Cannot compile shader" when added on a map whose WebGL context is lost, for example when several maps are on one page. They now skip their setup, and are drawn again once the context is restored.
+- Fixes `ImageViewer` letting the image be panned out of view past its north-west corner. The image now keeps to the same panning limits on every side: each edge can be panned at most to the centre of the viewport, at any zoom.
 
 ### ⚙️ Others
 - Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.

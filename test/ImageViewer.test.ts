@@ -49,6 +49,8 @@ vi.mock("../src/Map", async () => {
         project: vi.fn((lngLat: LngLat) => ({ x: lngLat.lng * 100, y: lngLat.lat * 100 })),
         unproject: vi.fn((point: [number, number]) => ({ lng: point[0] / 100, lat: point[1] / 100 })),
 
+        setMaxBounds: vi.fn(),
+
         // Style methods
         addSource: vi.fn(),
         addLayer: vi.fn(),
@@ -824,6 +826,27 @@ describe("ImageViewer", () => {
       expect(viewer.getImageBounds()).toEqual([
         [4096, 4096],
         [6144, 4096],
+      ]);
+    });
+
+    it("should restrict panning to the image bounds", async () => {
+      const viewer = new ImageViewer({
+        container: container,
+        imageUUID: "test-uuid",
+        apiKey: "test-key",
+        debug: false,
+      });
+
+      await viewer.onReadyAsync();
+
+      const sdk = viewer.getSDKInternal();
+      const [west, south, east, north] = (sdk.addSource as Mock).mock.calls[0][1].bounds;
+
+      // the image's west edge is at -180, which is nudged inside the world so it is not wrapped to 180
+      expect(west).toBe(-180);
+      expect(sdk.setMaxBounds).toHaveBeenCalledExactlyOnceWith([
+        [-180 + 1e-10, south],
+        [east, north],
       ]);
     });
 
