@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Layer categories and legend</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+    }
+
+    #map {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+    }
+
+    #legend {
+      position: absolute;
+      right: 10px;
+      bottom: 30px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: white;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      font-size: 13px;
+    }
+
+    #legend label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 0;
+      cursor: pointer;
+    }
+
+    #legend .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="legend"></div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
