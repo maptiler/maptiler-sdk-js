@@ -4,6 +4,9 @@ import { AnimationEventCallback, AnimationEventListenersRecord, AnimationEventTy
 import EasingFunctions from "./easing";
 import { v4 as uuidv4 } from "uuid";
 import { lerp } from "../utils/math-utils";
+import { Logger } from "../utils/Logger";
+
+const logger = new Logger("MaptilerAnimation");
 
 /**
  * Configuration options for creating an animation.
@@ -516,7 +519,7 @@ export default class MaptilerAnimation {
     // "value is always falsy" - TS
     // this is to catch any dynamically set events
     if (!(type in this.listeners)) {
-      console.warn(`Event type ${type} does not exist, ignoring`);
+      logger.scope("addEventListener").warn(`Event type ${type} does not exist, ignoring`);
       return this;
     }
 
@@ -535,7 +538,7 @@ export default class MaptilerAnimation {
     // "value is always falsy" - TS
     // this is to catch any dynamically set events
     if (!(type in this.listeners)) {
-      console.warn(`Event type ${type} does not exist, ignoring`);
+      logger.scope("removeEventListener").warn(`Event type ${type} does not exist, ignoring`);
       return this;
     }
 

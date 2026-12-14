@@ -137,5 +137,18 @@ export default tseslint.config(
       "@typescript-eslint/unified-signatures": ["error", { ignoreOverloadsWithDifferentJSDoc: true }],
     },
   },
+  {
+    files: ["src/**/*.ts"],
+    rules: {
+      // log with `Logger` (src/utils/Logger.ts), which standardizes the messages and follows `config.logLevel`
+      "no-console": "error",
+    },
+  },
+  {
+    files: ["src/utils/Logger.ts"],
+    rules: {
+      "no-console": "off",
+    },
+  },
   //
 );

@@ -4,6 +4,9 @@ import { MaptilerAnimation, MaptilerAnimationOptions } from "../../MaptilerAnima
 
 import { CustomLayerInterface, GeoJSONSource, Map as MapSDK } from "../../";
 import { KeyframeableGeoJSONFeature, parseGeoJSONFeatureToKeyframes } from "../../MaptilerAnimation/animation-helpers";
+import { Logger } from "../../utils/Logger";
+
+const logger = new Logger("AnimatedRouteLayer");
 
 export type SourceData = {
   id: string;
@@ -506,7 +509,7 @@ export class AnimatedRouteLayer implements CustomLayerInterface {
         }
 
         if (featureData.type === "FeatureCollection") {
-          console.warn("[AnimatedRouteLayer.onAdd]: FeatureCollection found in source data, only single geojson features are currently supported, first feature will be used");
+          logger.scope("onAdd").warn("FeatureCollection found in source data, only single geojson features are currently supported, first feature will be used");
           featureData = featureData.features[0];
         }
 

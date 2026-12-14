@@ -9,6 +9,13 @@
 - Adds `map.setVisibility(visible, queryOrCategory)` and `map.toggleVisibility(queryOrCategory)`, which show or hide the matching layers.
 - `map.setPaintProperty()` and `map.setLayoutProperty()` take a `LayerQuery` in place of the layer id, to set the property in all the matching layers whose type has it.
 - Adds `map.getLegend(categories?)`, which returns an entry for each category in the style, with its layers, visibility and a representative color.
+- Adds `config.logLevel` (`"debug"`, `"info"`, `"warn"`, `"error"` or `"silent"`) to choose which messages the SDK logs to the console, and `config.logStackTraces` to add the call stack to them. Unless set, the SDK logs warnings and errors.
+- The SDK messages share one format, which names the part of the SDK that logs them: `[MapTiler][WARN][Map][setStyle]: …`.
+- Warnings raised on every frame or restyle, and deprecation warnings, are logged only once.
+
+### ⚙️ Others
+- The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.
+- "Using N workers for experimental tile preloading" is now an info message, not logged unless `config.logLevel` is `"info"` or `"debug"`.
 
 
 ## 5.1.0
@@ -49,6 +56,7 @@
 - Fixes `Marker`s with a custom `element` getting the default `maptiler` shape's inverted colours. Unless set, `--marker-inner-color`, `--marker-outer-color` and `--marker-content-color` now follow the ordinary palette (inner = fill, outer = body or border).
 - Types `Marker` `priority` as a number only and removes the `MarkerPriorityExpression` type. Expression priorities were never evaluated and counted as `0`.
 - Fixes `new Marker(options)` not compiling when `options` is typed as `MapTilerMarkerOptions` or `MapTilerMarkerSVGOptions | MapTilerMarkerElementOptions`.
+- Fixes `ImageViewer` letting the image be panned out of view past its north-west corner. The image now keeps to the same panning limits on every side: each edge can be panned at most to the centre of the viewport, at any zoom.
 
 ### ⚙️ Others
 - Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.

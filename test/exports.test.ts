@@ -172,6 +172,9 @@ const expectedExports = Array.from(
 
     // Style layers
     "LAYER_CATEGORIES",
+
+    // For the official MapTiler modules
+    "Logger",
   ]),
 );
 
