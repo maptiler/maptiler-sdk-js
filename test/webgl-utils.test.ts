@@ -93,6 +93,6 @@ describe("createObject3D", () => {
     const gl = createGL({ invalidShader: true });
 
     expect(() => createMesh(gl)).toThrow("Cannot compile shader");
-    expect(error).toHaveBeenCalledWith("Shader compilation error:", "ERROR: 0:1: syntax error");
+    expect(error).toHaveBeenCalledWith("[MapTiler][ERROR][webgl-utils][loadShader]: Shader compilation error:", "ERROR: 0:1: syntax error");
   });
 });
