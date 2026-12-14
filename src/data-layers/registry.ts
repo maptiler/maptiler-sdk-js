@@ -47,6 +47,15 @@ export function findSublayerOwner(map: object, layerId: string): string | undefi
   return undefined;
 }
 
+/** Ids of the sublayers of all the data layers on `map`. */
+export function getAllSublayerIds(map: object): Set<string> {
+  const ids = new Set<string>();
+  for (const layer of registries.get(map)?.values() ?? []) {
+    for (const id of layer.getSublayerIds()) ids.add(id);
+  }
+  return ids;
+}
+
 /**
  * `beforeId` adjusted for data layers: a data layer draws through sublayers
  * beneath its controller, so placing a layer before the controller means

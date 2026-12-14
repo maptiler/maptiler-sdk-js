@@ -240,6 +240,8 @@ export { prewarm } from "./utils/defaultWorkerUrl";
 export { config, SdkConfig } from "./config";
 export * from "./language";
 export type { Unit } from "./types";
+export { LAYER_CATEGORIES } from "./style-layers";
+export type { LayerCategory, LayerQuery, LegendEntry, StyleLayerInfo, StyleLayerType } from "./style-layers";
 export * from "./converters";
 export * as helpers from "./helpers";
 export type * from "./helpers";

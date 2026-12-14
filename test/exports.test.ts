@@ -169,6 +169,9 @@ const expectedExports = Array.from(
     "HeatmapLayer",
     "PolygonLayer",
     "LineLayer",
+
+    // Style layers
+    "LAYER_CATEGORIES",
   ]),
 );
 
