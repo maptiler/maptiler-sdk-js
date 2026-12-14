@@ -11,6 +11,9 @@ import type {
 } from "./types";
 import { config } from "../config";
 import { v4 } from "uuid";
+import { Logger } from "../utils/Logger";
+
+const logger = new Logger("TilePreloader");
 
 type TileSource = {
   tiles: string[];
@@ -218,10 +221,10 @@ export class TilePreloader {
     }
 
     if (fetchItems.length >= maxTiles) {
-      console.warn(
+      logger.warn(
         // we are okay with type coercion here, it's just a warning message
         // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-        `[MapTiler SDK] Tile preloading capped at ${maxTiles} tiles, the remaining ${fetchItems.length - maxTiles} tile preloads will be skipped. Increase the \`maxTiles\` option to load more.`,
+        `Tile preloading capped at ${maxTiles} tiles, the remaining ${fetchItems.length - maxTiles} tile preloads will be skipped. Increase the \`maxTiles\` option to load more.`,
       );
     }
 

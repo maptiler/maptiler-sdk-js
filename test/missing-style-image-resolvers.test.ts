@@ -90,7 +90,7 @@ describe("Map missing-image resolvers", () => {
     await resolve(map, "x:1");
 
     expect(images.has("x:1")).toBe(true);
-    expect(warn).toHaveBeenCalledWith('Missing image resolver failed for "x:1":', expect.any(Error));
+    expect(warn).toHaveBeenCalledWith('[MapTiler][WARN][Map][missingStyleImageResolver]: Missing image resolver failed for "x:1":', expect.any(Error));
     warn.mockRestore();
   });
 

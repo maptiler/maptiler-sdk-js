@@ -12,6 +12,9 @@ import { deleteMemoizedTexture, loadCubemapTexture } from "./loadCubemapTexture"
 import { cubemapPresets, type CubemapDefinition, type CubemapFaces, type CubemapLayerConstructorOptions } from "./types";
 import { lerp, lerpVec4 } from "../../utils/math-utils";
 import { orderObjectKeys } from "../../utils/object";
+import { Logger } from "../../utils/Logger";
+
+const logger = new Logger("CubemapLayer");
 
 function getSpaceImagesBaseUrl(): string {
   return `${config.apiURL}resources/space`;
@@ -465,8 +468,9 @@ class CubemapLayer implements CustomLayerInterface {
       throw new Error("[CubemapLayer]: Cubemap is undefined");
     }
 
-    if (this.texture === undefined && __MT_NODE_ENV__ === "development") {
-      console.warn("[CubemapLayer]: Texture is undefined, no texture will be rendered to cubemap");
+    if (this.texture === undefined) {
+      // called on every frame
+      logger.scope("render").once().debug("Texture is undefined, no texture will be rendered to cubemap");
     }
 
     gl.disable(gl.DEPTH_TEST);

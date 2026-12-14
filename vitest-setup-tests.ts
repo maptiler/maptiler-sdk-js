@@ -1,4 +1,5 @@
-import { expect } from "vitest";
+import { afterEach, expect } from "vitest";
+import { resetLogCounts } from "./src/utils/Logger";
 import ImageData from "@canvas/image-data";
 // @ts-expect-error: Global type missing
 global.ImageData = ImageData;
@@ -17,3 +18,7 @@ expect.addSnapshotSerializer({
     return typeof val === 'number'
   },
 })
+// the messages logged only once are counted for the whole SDK, so each test starts with no message logged
+afterEach(() => {
+  resetLogCounts();
+});

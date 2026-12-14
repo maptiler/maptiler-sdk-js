@@ -13,7 +13,8 @@ export function defineBuildConstants(format: "es" | "umd" | "esm-cdn" | "dev") {
   return {
     __MT_SDK_VERSION__: JSON.stringify(packagejson.version),
     __MT_BUILD_FORMAT__: JSON.stringify(format),
-    __MT_NODE_ENV__: JSON.stringify(process.env.NODE_ENV),
+    // The demos server does not set `NODE_ENV`, so the "dev" build falls back to "development"
+    __MT_NODE_ENV__: JSON.stringify(process.env.NODE_ENV ?? (format === "dev" ? "development" : "production")),
   };
 }
 
