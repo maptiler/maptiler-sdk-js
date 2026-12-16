@@ -124,52 +124,60 @@ describe("Marker constructor", () => {
 //#region Custom element transforms
 
 describe("custom element transforms", () => {
-  it("wraps the custom element in an SDK root and makes it the transform wrapper", () => {
+  it("uses the custom element as the marker's root", () => {
     const el = document.createElement("div");
     const marker = new Marker({ element: el });
-    const root = marker.getElement();
-    expect(root).not.toBe(el);
-    expect(el.parentElement).toBe(root);
-    expect(el.classList.contains("marker-transform-wrapper")).toBe(true);
+    expect(marker.getElement()).toBe(el);
+    expect(el.classList.contains("marker-transform-wrapper")).toBe(false);
   });
 
-  it("keeps the custom element's own children and inline transform when no rotation or scale is given", () => {
+  it("keeps the custom element's own children and does not write a transform", () => {
     const el = document.createElement("div");
     const child = document.createElement("span");
     el.appendChild(child);
-    el.style.transform = "skewX(10deg)";
-    new Marker({ element: el });
+    new Marker({ element: el, rotation: 30, scale: [2, 3] });
     expect(child.parentElement).toBe(el);
-    expect(el.style.transform).toBe("skewX(10deg)");
+    expect(el.style.transform).not.toContain("rotate");
+    expect(el.style.transform).not.toContain("scale");
   });
 
-  it("applies the initial rotation and scale to the custom element", () => {
+  it("sets default transform custom properties on the custom element", () => {
     const el = document.createElement("div");
-    const marker = new Marker({ element: el, rotation: 30, scale: [2, 3] });
-    expect(el.style.transform).toContain("scale(2, 3)");
-    expect(el.style.transform).toContain("rotate(30deg)");
-    expect(marker.getElement().style.transform).not.toContain("rotate");
+    new Marker({ element: el });
+    expect(el.style.getPropertyValue("--marker-rotation")).toBe("0deg");
+    expect(el.style.getPropertyValue("--marker-scale-x")).toBe("1");
+    expect(el.style.getPropertyValue("--marker-scale-y")).toBe("1");
+    expect(el.style.getPropertyValue("--marker-lift")).toBe("0px");
   });
 
-  it("writes setRotation and setScale to the custom element, not the MapLibre-positioned root", () => {
+  it("sets the initial rotation and scale as custom properties on the custom element", () => {
+    const el = document.createElement("div");
+    new Marker({ element: el, rotation: 30, scale: [2, 3] });
+    expect(el.style.getPropertyValue("--marker-rotation")).toBe("30deg");
+    expect(el.style.getPropertyValue("--marker-scale-x")).toBe("2");
+    expect(el.style.getPropertyValue("--marker-scale-y")).toBe("3");
+  });
+
+  it("writes setRotation and setScale as custom properties on the custom element", () => {
     const el = document.createElement("div");
     const marker = new Marker({ element: el });
     marker.setRotation(45);
     marker.setScale([2, 2]);
     marker[FlushDOMUpdatesSymbol]();
-    expect(el.style.transform).toContain("scale(2, 2)");
-    expect(el.style.transform).toContain("rotate(45deg)");
-    expect(marker.getElement().style.transform).not.toContain("rotate");
+    expect(el.style.getPropertyValue("--marker-rotation")).toBe("45deg");
+    expect(el.style.getPropertyValue("--marker-scale-x")).toBe("2");
+    expect(el.style.getPropertyValue("--marker-scale-y")).toBe("2");
+    expect(el.style.transform).not.toContain("rotate");
   });
 
-  it("keeps the custom element's transform when MapLibre repositions the root", () => {
+  it("keeps the custom properties when MapLibre repositions the element", () => {
     const map = createMockMap();
     const el = document.createElement("div");
     const marker = registeredMarker(map, { element: el });
     marker.setRotation(90);
     marker[FlushDOMUpdatesSymbol]();
     marker.setLngLat([10, 10]);
-    expect(el.style.transform).toContain("rotate(90deg)");
+    expect(el.style.getPropertyValue("--marker-rotation")).toBe("90deg");
   });
 });
 

@@ -229,8 +229,11 @@ export class Marker extends MLMarker {
    * `shape`/`size` don't apply. Color/shadow options still apply as CSS
    * custom properties for the element's own styles to consume.
    *
-   * The element is placed inside an SDK root `div` (returned by `getElement()`),
-   * and receives the rotation and scale transforms.
+   * The element is handed to MapLibre as is, and `getElement()` returns it.
+   * MapLibre owns its `transform`, so rotation, scale and lift are set as the CSS
+   * custom properties `--marker-rotation` (`deg`), `--marker-scale-x`,
+   * `--marker-scale-y` and `--marker-lift` (`px`): apply them in the element's
+   * own styles, e.g. to a child element.
    */
   constructor(options: MapTilerMarkerElementOptions);
   /** Creates a marker styled via the built-in SVG system (`shape`, `size`, colour tokens, shadow). With no options, uses the default appearance. */
@@ -252,7 +255,6 @@ export class Marker extends MLMarker {
 
     super({
       ...superOptions,
-      // after the spread: `superOptions` still carries the user's custom element, which MapLibre must not position
       element,
       ...MAPLIBRE_MARKER_CONSTRUCTOR_OVERRIDES,
     });

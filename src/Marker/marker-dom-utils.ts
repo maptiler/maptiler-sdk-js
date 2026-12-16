@@ -167,29 +167,26 @@ export function createMarkerElement(options: MapTilerMarkerOptions): HTMLDivElem
 }
 
 /**
- * Creates the root for a marker built from a user-supplied element. The
- * element itself becomes the transform wrapper, inside an outer `div` that
- * MapLibre positions — the same structure as {@link createMarkerElement}.
- * MapLibre writes its positioning transform to the outer root on every
- * update, so rotation and scale must live on the inner element.
+ * Prepares a user-supplied element to be a marker. The element is handed to
+ * MapLibre as is, so `getElement()` returns it. MapLibre writes its positioning
+ * transform to the element on every update, so the SDK does not write a
+ * transform to it: rotation, scale and lift are set as CSS custom properties
+ * (see {@link applyTransform}) for the element's own styles to consume, e.g.
+ * on a child element.
  * @param element - The user-supplied custom element.
  * @param options - Resolved marker options.
- * @returns The outer root element, ready to be handed to MapLibre.
+ * @returns The element, ready to be handed to MapLibre.
  */
-export function createCustomMarkerElement(element: HTMLElement | SVGElement, options: MapTilerMarkerOptions): HTMLDivElement {
-  element.classList.add(CUSTOM_ELEMENT_CLASSNAME);
+export function createCustomMarkerElement<T extends HTMLElement | SVGElement>(element: T, options: MapTilerMarkerOptions): T {
   applyMarkerStyleVariables(element, options);
 
-  // only write a transform when one is asked for, so the element's own inline transform is kept otherwise
-  if (options.rotation !== undefined || options.scale !== undefined) {
-    const [sx, sy] = options.scale ?? [1, 1];
-    element.dataset.scaleX = String(sx);
-    element.dataset.scaleY = String(sy);
-    element.dataset.rotation = String(options.rotation ?? 0);
-    applyTransform(element);
-  }
+  const [sx, sy] = options.scale ?? [1, 1];
+  element.dataset.scaleX = String(sx);
+  element.dataset.scaleY = String(sy);
+  element.dataset.rotation = String(options.rotation ?? 0);
+  applyTransform(element);
 
-  return wrap(element);
+  return element;
 }
 
 //#endregion
@@ -792,12 +789,24 @@ function buildPath(d: string): SVGPathElement {
 
 //#region applyTransform
 
-/** Composes `data-scaleX/scaleY/rotation/lift` into one CSS `transform`, so setting one never clobbers the others. `translateY` first (outermost) keeps lift a fixed px offset unaffected by scale. */
+/**
+ * Sets `data-scaleX/scaleY/rotation/lift` as the CSS custom properties `--marker-scale-x`, `--marker-scale-y`,
+ * `--marker-rotation` (in `deg`) and `--marker-lift` (in `px`).
+ * On the inner wrapper of a built-in marker, also composes them into one CSS `transform`, so setting one never
+ * clobbers the others. `translateY` first (outermost) keeps lift a fixed px offset unaffected by scale.
+ * A custom element gets only the custom properties: MapLibre owns its `transform`.
+ */
 function applyTransform(wrapper: HTMLElement | SVGElement): void {
   const sx = wrapper.dataset.scaleX ?? "1";
   const sy = wrapper.dataset.scaleY ?? "1";
   const rot = wrapper.dataset.rotation ?? "0";
   const lift = wrapper.dataset.lift ?? "0";
+  wrapper.style.setProperty("--marker-scale-x", sx);
+  wrapper.style.setProperty("--marker-scale-y", sy);
+  wrapper.style.setProperty("--marker-rotation", `${rot}deg`);
+  wrapper.style.setProperty("--marker-lift", `${lift}px`);
+
+  if (!wrapper.classList.contains(CUSTOM_ELEMENT_CLASSNAME)) return;
   wrapper.style.transform = `translateY(${lift}px) scale(${sx}, ${sy}) rotate(${rot}deg)`;
 }
 
