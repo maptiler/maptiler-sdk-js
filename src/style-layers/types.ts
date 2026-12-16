@@ -18,7 +18,7 @@ export type StyleLayerInfo = {
   source?: string;
   /** The vector tile source layer the layer reads from (e.g. `"water"`), if any. */
   sourceLayer?: string;
-  /** Whether the `visibility` layout property of the layer is `"visible"`. */
+  /** Whether the `visibility` layout property of the layer evaluates to `"visible"`, with the current global state if it is an expression. The zoom range is not taken into account. */
   visible: boolean;
   /** The minimum zoom at which the layer is drawn, if set. */
   minzoom?: number;

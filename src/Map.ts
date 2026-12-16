@@ -1849,6 +1849,11 @@ export class Map extends MapMLGL {
    * ```
    */
   setPaintProperty<K extends keyof AllPaintProperties>(query: LayerQuery, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this;
+  /**
+   * Sets the value of a paint property in one layer by id, or in all the style layers that match a query.
+   * See the other overloads.
+   */
+  setPaintProperty<K extends keyof AllPaintProperties>(target: string | LayerQuery, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this;
   setPaintProperty<K extends keyof AllPaintProperties>(target: string | LayerQuery, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this {
     if (typeof target !== "string") {
       for (const layer of this.queryStyleLayers(target, "setPaintProperty")) {
@@ -1891,6 +1896,11 @@ export class Map extends MapMLGL {
    * ```
    */
   setLayoutProperty<K extends keyof AllLayoutProperties>(query: LayerQuery, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this;
+  /**
+   * Sets the value of a layout property in one layer by id, or in all the style layers that match a query.
+   * See the other overloads.
+   */
+  setLayoutProperty<K extends keyof AllLayoutProperties>(target: string | LayerQuery, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this;
   setLayoutProperty<K extends keyof AllLayoutProperties>(target: string | LayerQuery, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this {
     if (typeof target !== "string") {
       for (const layer of this.queryStyleLayers(target, "setLayoutProperty")) {
@@ -1951,7 +1961,8 @@ export class Map extends MapMLGL {
       const layer = this.getLayer(id);
       if (!layer) continue;
 
-      const info: StyleLayerInfo = { id, type: layer.type, visible: this.getLayoutProperty(id, "visibility") !== "none" };
+      // `isHidden()` with no zoom ignores the zoom range, and evaluates a `visibility` that is a global state expression
+      const info: StyleLayerInfo = { id, type: layer.type, visible: !layer.isHidden() };
       // the style layer types say these are always set, but they aren't
       if (typeof (layer.source as string | undefined) === "string") info.source = layer.source;
       if (typeof (layer.sourceLayer as string | undefined) === "string") info.sourceLayer = layer.sourceLayer;
@@ -1968,6 +1979,7 @@ export class Map extends MapMLGL {
    * Shows or hides the style layers that match a query, or all the layers of a category.
    * See {@link getStyleLayers} for the layers that can match.
    * The visibility is part of the style, so it is reset when the style changes.
+   * It replaces a `visibility` that is a global state expression.
    *
    * @param visible - `true` to show the layers, `false` to hide them.
    * @param target - The layers, see {@link LayerQuery}, or a {@link LayerCategory}.
@@ -1990,6 +2002,7 @@ export class Map extends MapMLGL {
    * hides them all if at least one is visible, else shows them all.
    * See {@link getStyleLayers} for the layers that can match.
    * The visibility is part of the style, so it is reset when the style changes.
+   * It replaces a `visibility` that is a global state expression.
    *
    * @param target - The layers, see {@link LayerQuery}, or a {@link LayerCategory}.
    * @returns `this`

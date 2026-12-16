@@ -36,7 +36,10 @@ function createMap(layers: FakeLayer[]) {
   const find = (id: string) => layers.find((layer) => layer.id === id);
 
   vi.spyOn(map, "getLayersOrder").mockImplementation(() => layers.map((layer) => layer.id));
-  vi.spyOn(map, "getLayer").mockImplementation(((id: string) => find(id)) as never);
+  vi.spyOn(map, "getLayer").mockImplementation(((id: string) => {
+    const layer = find(id);
+    return layer && { ...layer, isHidden: () => layer.layout.visibility === "none" };
+  }) as never);
   vi.spyOn(map, "getLayoutProperty").mockImplementation(((id: string, name: string) => find(id)?.layout[name]) as never);
   vi.spyOn(map, "getPaintProperty").mockImplementation(((id: string, name: string) => find(id)?.paint[name]) as never);
 
