@@ -10,7 +10,7 @@ setWorkerUrl(workerUrl);
 // `?style=streets` uses the (mocked) MapTiler Streets style, so markers get the streets colours;
 // otherwise a plain white style with no MapTiler style id, so markers get the `base` colours.
 // `?view=icons` shows every built-in icon instead.
-// `?view=transforms` shows custom element markers rotated and scaled, next to a built-in shape for reference.
+// `?view=transforms` shows custom element markers with rotation and scale set, next to a rotated built-in shape for reference.
 
 const SHAPES: MapTilerMarkerShape[] = ["circle", "square", "bubble-circle", "bubble-square", "maptiler", "maptiler-full"];
 const SIZES: MapTilerMarkerSize[] = ["l", "m", "s", "xs"];
