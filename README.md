@@ -1646,6 +1646,14 @@ new Marker({ element: myElement });
 
 With `element`, the shape and size options do not apply. The colour and shadow options are set on the element as CSS custom properties, so its own styles can use them.
 
+The element is the marker's root, which `getElement()` returns. MapLibre positions it with its `transform`, so the SDK does not rotate or scale it. It sets the rotation, scale and lift (from the options, the setters, transitions and animations) as CSS custom properties instead. Apply them to a child of the element:
+
+```css
+.my-marker > .content {
+  transform: translateY(var(--marker-lift)) scale(var(--marker-scale-x), var(--marker-scale-y)) rotate(var(--marker-rotation));
+}
+```
+
 #### Collisions
 
 By default, markers are always shown even when they overlap. To declutter the map, choose what happens when markers collide. Where markers overlap, the one with the higher `priority` wins:
