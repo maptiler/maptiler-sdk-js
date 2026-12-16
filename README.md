@@ -393,7 +393,7 @@ Use only these labels in `topics`. Add a label here before using it.
 | [Sky: day](./demos/examples/sky/day) | Configures the sky on a daytime outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Sky: night](./demos/examples/sky/night) | Configures the sky on a dark outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Space & halo: simple](./demos/examples/space/orbiting-globe) | A globe turning against a starry space background, with the default halo. | `space` `halo` | 5.0.0-rc.4 | Not yet |
-| [Layer categories and legend](./demos/examples/styles/layer-categories) | Builds a legend of the style with `getLegend()`, toggles layer categories, and recolors the water with a layer query. | `styles` | 5.1.0 | Not yet |
+| [Layer categories and legend](./demos/examples/styles/layer-categories) | Builds a legend of the style with `getLegend()`, toggles layer categories, and recolors the water with a layer query. | `styles` | 5.2.0 | Not yet |
 
 #### Showcases
 
