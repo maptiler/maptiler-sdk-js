@@ -5,8 +5,8 @@ import { Map, MapStyle, config } from "@maptiler/sdk";
 import { addPerformanceStats, setupMapTilerApiKey } from "../../../shared/demo-utils";
 import { createGui } from "../../../shared/gui";
 
-// Values likely to change. Same names in every demo, so they can be updated with grep or a script.
-// Streets v4 uses the MapTiler Planet v4 tile schema, OpenStreetMap the OpenMapTiles one: the categories work with both.
+// The styles to try, on the two kinds of vector tiles the categories know:
+// MapTiler Planet v4 (Streets) and OpenMapTiles (OpenStreetMap, Dataviz).
 const MAP_STYLES = {
   "Streets v4": MapStyle.STREETS.DEFAULT,
   OpenStreetMap: MapStyle.OPENSTREETMAP,

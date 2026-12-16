@@ -1322,7 +1322,7 @@ We believe these two modes can be very handy to help the end users identify plac
 
 ### Style layers: categories, queries and legend
 
-The layers of the MapTiler styles are in 11 categories, so they can be changed without knowing their ids, which differ from style to style: `water`, `nature`, `landuse`, `roads`, `transit`, `buildings`, `aeroways`, `boundaries`, `places`, `poi` and `terrain` (all of them in `LAYER_CATEGORIES`). A layer is in a category by its vector tile source layer, so the categories work with both tile schemas of the MapTiler styles: MapTiler Planet v4 (e.g. Streets, Outdoor) and OpenMapTiles (e.g. OpenStreetMap, Dataviz). In OpenMapTiles styles, the railways and ferries share a source layer with the roads, so they are in `roads`.
+The layers of the MapTiler styles are in 11 categories, so they can be changed without knowing their ids, which differ from style to style: `water`, `nature`, `landuse`, `roads`, `transit`, `buildings`, `aeroways`, `boundaries`, `places`, `poi` and `terrain` (all of them in `LAYER_CATEGORIES`). A layer is in a category by its vector tile source layer (e.g. `water` or `road`), not by its id. The MapTiler styles read two kinds of vector tiles, with different source layers, and the categories know both: MapTiler Planet v4 (e.g. Streets, Outdoor) and OpenMapTiles (e.g. OpenStreetMap, Dataviz). In the OpenMapTiles tiles, the railways and ferries share a source layer with the roads, so they are in `roads`.
 
 A `LayerQuery` selects layers by `ids`, `idContains`, `types`, `sources`, `sourceLayers` and `categories`. A layer matches when it matches all the criteria that are set, and one of the values of each. An empty query matches all the layers.
 

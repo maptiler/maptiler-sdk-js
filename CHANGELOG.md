@@ -4,7 +4,7 @@
 ## 5.2.0
 
 ### ✨ Features and improvements
-- Adds layer categories, so the layers of the MapTiler styles can be changed without their ids: `water`, `nature`, `landuse`, `roads`, `transit`, `buildings`, `aeroways`, `boundaries`, `places`, `poi` and `terrain`. They work with the MapTiler Planet v4 and OpenMapTiles styles.
+- Adds layer categories, so the layers of the MapTiler styles can be changed without their ids: `water`, `nature`, `landuse`, `roads`, `transit`, `buildings`, `aeroways`, `boundaries`, `places`, `poi` and `terrain`. They work with the styles on MapTiler Planet v4 tiles (e.g. Streets, Outdoor) and on OpenMapTiles tiles (e.g. OpenStreetMap, Dataviz).
 - Adds `map.getStyleLayers(query?)`, which returns snapshots of the style layers that match a `LayerQuery` (ids, part of the id, types, sources, source layers and categories).
 - Adds `map.setVisibility(visible, queryOrCategory)` and `map.toggleVisibility(queryOrCategory)`, which show or hide the matching layers.
 - `map.setPaintProperty()` and `map.setLayoutProperty()` take a `LayerQuery` in place of the layer id, to set the property in all the matching layers whose type has it.

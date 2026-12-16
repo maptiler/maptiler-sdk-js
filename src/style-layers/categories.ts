@@ -4,15 +4,15 @@ import type { StyleLayerInfo } from "./types";
  * The semantic groups of the style layers, which do not depend on the style in use.
  *
  * Layers are put in a category by their vector tile source layer, not by their id, so a category works in all the
- * MapTiler styles and their variants. Both tile schemas of the MapTiler styles are supported:
- * MapTiler Planet v4 (e.g. Streets, Outdoor, Winter, Base, Topo) and OpenMapTiles
+ * MapTiler styles and their variants. The MapTiler styles read two kinds of vector tiles, with different source layers,
+ * and both are supported: MapTiler Planet v4 (e.g. Streets, Outdoor, Winter, Base, Topo) and OpenMapTiles
  * (e.g. OpenStreetMap, Dataviz, Backdrop, Aquarelle, Landscape, Ocean, Satellite hybrid).
  *
  * - `water`: oceans, lakes, rivers, streams, dams and their labels.
  * - `nature`: forests, woods, grass, scrub, farmland, sand, ice, parks and protected areas.
  * - `landuse`: residential, commercial, industrial, education, hospital, leisure, military and similar areas.
  * - `roads`: roads, paths, trails, bridges and their labels.
- * - `transit`: railways, subways, ferries and aerial lifts. In OpenMapTiles styles, these share the
+ * - `transit`: railways, subways, ferries and aerial lifts. In the OpenMapTiles tiles, these share the
  *   `transportation` source layer with the roads, so they are in `roads` and `transit` is empty.
  * - `buildings`: building footprints, 3D buildings and house numbers.
  * - `aeroways`: airport areas, runways and taxiways.
