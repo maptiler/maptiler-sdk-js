@@ -68,7 +68,7 @@ import { setDefaultWorkerUrl } from "./utils/defaultWorkerUrl";
 import { MapTilerMarkerOptions, Marker, MarkerCollisionOptions, RemoveMarkerOptions, setWorkerCount } from ".";
 import { MarkerManager } from "./Marker/MarkerManager";
 import { getAllSublayerIds, moveLayerWithSublayers, prepareDataLayersForStyleChange, resolveBeforeId } from "./data-layers/registry";
-import { buildLegend, LAYER_CATEGORIES, layerTypeHasProperty, matchesLayerQuery, toLayerQuery } from "./style-layers";
+import { buildLegend, getLayerQueryErrors, isLayerCategory, LAYER_CATEGORIES, layerTypeHasProperty, matchesLayerQuery, toLayerQuery } from "./style-layers";
 import type { LayerCategory, LayerQuery, LegendEntry, StyleLayerInfo } from "./style-layers";
 import { DataLayer } from "./data-layers/DataLayer";
 import { EXPERIMENTAL_TILE_PRELOADING_VERSION } from "./tile-preloading/version";
@@ -1851,7 +1851,7 @@ export class Map extends MapMLGL {
   setPaintProperty<K extends keyof AllPaintProperties>(query: LayerQuery, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this;
   setPaintProperty<K extends keyof AllPaintProperties>(target: string | LayerQuery, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this {
     if (typeof target !== "string") {
-      for (const layer of this.getStyleLayers(target)) {
+      for (const layer of this.queryStyleLayers(target, "setPaintProperty")) {
         if (layerTypeHasProperty(layer.type, "paint", name)) this.setPaintProperty(layer.id, name, value, options);
       }
       return this;
@@ -1893,7 +1893,7 @@ export class Map extends MapMLGL {
   setLayoutProperty<K extends keyof AllLayoutProperties>(query: LayerQuery, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this;
   setLayoutProperty<K extends keyof AllLayoutProperties>(target: string | LayerQuery, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this {
     if (typeof target !== "string") {
-      for (const layer of this.getStyleLayers(target)) {
+      for (const layer of this.queryStyleLayers(target, "setLayoutProperty")) {
         if (layerTypeHasProperty(layer.type, "layout", name)) this.setLayoutProperty(layer.id, name, value, options);
       }
       return this;
@@ -1910,6 +1910,8 @@ export class Map extends MapMLGL {
    *
    * Each call returns a new snapshot, which does not change with the map.
    *
+   * A query with an unknown criterion or category matches no layer, and logs a warning.
+   *
    * @param query - The layers to return, see {@link LayerQuery}.
    * @returns The layers, or an empty array if the map has no style yet.
    * @example
@@ -1919,8 +1921,26 @@ export class Map extends MapMLGL {
    * ```
    */
   getStyleLayers(query?: LayerQuery): StyleLayerInfo[] {
+    return this.queryStyleLayers(query, "getStyleLayers");
+  }
+
+  /**
+   * The style layers that match `target`, see {@link getStyleLayers}.
+   * A target with an unknown criterion or category matches no layer, and logs a warning in the scope of `caller`.
+   */
+  private queryStyleLayers(target: LayerQuery | LayerCategory | undefined, caller: string): StyleLayerInfo[] {
+    if (target !== undefined) {
+      const errors = getLayerQueryErrors(target);
+      if (errors.length > 0) {
+        logger.scope(caller).warn(`${errors.join(" ")} No layer matches.`);
+        return [];
+      }
+    }
+
     // `style` is not set until the map has a style
     if ((this.style as typeof this.style | undefined) === undefined) return [];
+
+    const query = target === undefined ? undefined : toLayerQuery(target);
 
     const sublayerIds = getAllSublayerIds(this);
     const layers: StyleLayerInfo[] = [];
@@ -1959,7 +1979,7 @@ export class Map extends MapMLGL {
    * ```
    */
   setVisibility(visible: boolean, target: LayerQuery | LayerCategory): this {
-    for (const layer of this.getStyleLayers(toLayerQuery(target))) {
+    for (const layer of this.queryStyleLayers(target, "setVisibility")) {
       this.setLayoutProperty(layer.id, "visibility", visible ? "visible" : "none");
     }
     return this;
@@ -1979,7 +1999,7 @@ export class Map extends MapMLGL {
    * ```
    */
   toggleVisibility(target: LayerQuery | LayerCategory): this {
-    const layers = this.getStyleLayers(toLayerQuery(target));
+    const layers = this.queryStyleLayers(target, "toggleVisibility");
     const visible = !layers.some((layer) => layer.visible);
 
     for (const layer of layers) {
@@ -1991,7 +2011,7 @@ export class Map extends MapMLGL {
   /**
    * Returns the legend of the map style: an entry for each layer category in the style,
    * with the ids of its layers, whether it is visible and a color that represents it.
-   * The categories with no layer in the style are skipped.
+   * The categories with no layer in the style are skipped, and so are the unknown categories, with a warning.
    *
    * @param categories - The categories to include, in the order of the entries. Default: all the categories, see {@link LAYER_CATEGORIES}.
    * @returns The entries of the legend.
@@ -2003,7 +2023,12 @@ export class Map extends MapMLGL {
    * ```
    */
   getLegend(categories: readonly LayerCategory[] = LAYER_CATEGORIES): LegendEntry[] {
-    return buildLegend(this.getStyleLayers(), categories, (layerId, name) => this.getPaintProperty(layerId, name as keyof AllPaintProperties));
+    const unknownCategories = categories.filter((category) => !isLayerCategory(category));
+    if (unknownCategories.length > 0) {
+      logger.scope("getLegend").warn(`Unknown layer categories ${unknownCategories.map((category) => `"${String(category)}"`).join(", ")}, skipped.`);
+    }
+
+    return buildLegend(this.getStyleLayers(), categories.filter(isLayerCategory), (layerId, name) => this.getPaintProperty(layerId, name as keyof AllPaintProperties));
   }
 
   /**

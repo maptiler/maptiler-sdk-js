@@ -140,9 +140,18 @@ export function getLayerCategoryName(category: LayerCategory): string {
 }
 
 /**
- * Whether `layer` is in `category`.
+ * Whether `value` is one of the layer categories, see {@link LAYER_CATEGORIES}.
+ */
+export function isLayerCategory(value: unknown): value is LayerCategory {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(CATEGORY_DEFINITIONS, value);
+}
+
+/**
+ * Whether `layer` is in `category`. Always `false` when `category` is not a layer category.
  */
 export function isLayerInCategory(layer: Pick<StyleLayerInfo, "type" | "source" | "sourceLayer">, category: LayerCategory): boolean {
+  if (!isLayerCategory(category)) return false;
+
   const { sourceLayers, sourceLayerPrefixes = [], layerTypes = [], sourceIdHints = [] } = CATEGORY_DEFINITIONS[category];
   const { type, source, sourceLayer } = layer;
 

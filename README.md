@@ -1326,6 +1326,8 @@ The layers of the MapTiler styles are in 11 categories, so they can be changed w
 
 A `LayerQuery` selects layers by `ids`, `idContains`, `types`, `sources`, `sourceLayers` and `categories`. A layer matches when it matches all the criteria that are set, and one of the values of each. An empty query matches all the layers.
 
+An unknown category or query criterion (e.g. `category` in place of `categories`) matches no layer, and logs a warning.
+
 ```ts
 import { Map } from "@maptiler/sdk";
 
