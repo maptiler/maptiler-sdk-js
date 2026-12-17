@@ -393,6 +393,7 @@ Use only these labels in `topics`. Add a label here before using it.
 | [Sky: day](./demos/examples/sky/day) | Configures the sky on a daytime outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Sky: night](./demos/examples/sky/night) | Configures the sky on a dark outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Space & halo: simple](./demos/examples/space/orbiting-globe) | A globe turning against a starry space background, with the default halo. | `space` `halo` | 5.0.0-rc.4 | Not yet |
+| [Layer categories and legend](./demos/examples/styles/layer-categories) | Builds a legend of the style with `getLegend()`, toggles layer categories, and recolors the water with a layer query. | `styles` | 5.2.0 | Not yet |
 
 #### Showcases
 
@@ -1318,6 +1319,39 @@ We believe these two modes can be very handy to help the end users identify plac
 
 ![](images/screenshots/visitor_athen.png)
 ![](images/screenshots/visitor_osaka.png)
+
+### Style layers: categories, queries and legend
+
+The layers of the MapTiler styles are in 11 categories, so they can be changed without knowing their ids, which differ from style to style: `water`, `nature`, `landuse`, `roads`, `transit`, `buildings`, `aeroways`, `boundaries`, `places`, `poi` and `terrain` (all of them in `LAYER_CATEGORIES`). A layer is in a category by its vector tile source layer (e.g. `water` or `road`), not by its id. The MapTiler styles read two kinds of vector tiles, with different source layers, and the categories know both: MapTiler Planet v4 (e.g. Streets, Outdoor) and OpenMapTiles (e.g. OpenStreetMap, Dataviz). In the OpenMapTiles tiles, the railways and ferries share a source layer with the roads, so they are in `roads`.
+
+A `LayerQuery` selects layers by `ids`, `idContains`, `types`, `sources`, `sourceLayers` and `categories`. A layer matches when it matches all the criteria that are set, and one of the values of each. An empty query matches all the layers.
+
+An unknown category or query criterion (e.g. `category` in place of `categories`) matches no layer, and logs a warning.
+
+```ts
+import { Map } from "@maptiler/sdk";
+
+// snapshots of the layers (id, type, source, source layer, visibility, zoom range), in drawing order
+const waterLines = map.getStyleLayers({ categories: ["water"], types: ["line"] });
+
+// a category, or a query
+map.setVisibility(false, "poi");
+map.toggleVisibility({ categories: ["roads"], types: ["symbol"] });
+
+// a query in place of the layer id sets the property in all the matching layers whose type has it
+map.setPaintProperty({ categories: ["water"] }, "fill-color", "#1e5aa8");
+map.setLayoutProperty({ categories: ["places"] }, "text-size", 16);
+```
+
+`map.getLegend()` returns an entry for each category in the style: its `name`, the `layerIds`, whether it is `visible`, and a `color` that represents it, read from the style (or `null`). Pass categories to choose them and their order.
+
+```ts
+for (const { category, name, color, visible } of map.getLegend()) {
+  // e.g. a row with a swatch of `color` and a checkbox that calls `map.toggleVisibility(category)`
+}
+```
+
+The layers drawn by data layers (e.g. `PointLayer`) are left out: change them with the data layer. The visibility and properties set this way are part of the style, so they are reset when the style changes.
 
 ### Custom Events and Map Lifecycle
 

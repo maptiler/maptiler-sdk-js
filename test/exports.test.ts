@@ -170,6 +170,9 @@ const expectedExports = Array.from(
     "PolygonLayer",
     "LineLayer",
 
+    // Style layers
+    "LAYER_CATEGORIES",
+
     // For the official MapTiler modules
     "Logger",
   ]),
