@@ -433,6 +433,12 @@ export type MapTilerMarkerBaseOptions = Omit<MarkerOptions, "scale" | "opacity" 
   htmlAttributes?: Record<string, number | string>;
   /** 2-D scale of the marker as `[x, y]`. Defaults to `[1, 1]`. */
   scale?: Vector2;
+  /**
+   * Whether the marker is shown. Defaults to `true`. A hidden marker stays on
+   * the map, fades out like a marker hidden by a collision, and takes no part
+   * in collisions. Can also be changed later with `setVisible()`.
+   */
+  visible?: boolean;
   /** Rendering priority: higher wins collisions and stacks on top (`z-index`). */
   priority?: number;
   /** Lifecycle animations played as the marker enters, idles on, and exits the map. */

@@ -154,6 +154,9 @@ export class Marker extends MLMarker {
   /** How the collision engine is currently displaying this marker. */
   private collisionDisplayState: MarkerCollisionDisplayState = "visible";
 
+  /** Whether the marker is shown — see {@link setVisible}. A hidden marker is left out of collisions and displayed as collision-`hidden`. */
+  private visible = true;
+
   /** Visual props overridden while minimized, restored from {@link props} on un-minimize. Empty when not minimized. */
   private minimizedKeys: (keyof PendingMarkerUpdates)[] = [];
 
@@ -301,6 +304,14 @@ export class Marker extends MLMarker {
     };
 
     if (typeof options.priority === "number") element.style.zIndex = String(options.priority);
+
+    // hidden from the start: no fade, so it never shows for a frame before the first collision pass
+    if (options.visible === false) {
+      this.visible = false;
+      this.collisionDisplayState = "hidden";
+      applyCollisionHidden(element, true);
+      applyCollisionCulled(element, true);
+    }
 
     this.options = options;
     this.uiStates = { ...options.states };
@@ -591,6 +602,33 @@ export class Marker extends MLMarker {
   /** Returns how the collision engine is currently displaying this marker. */
   getCollisionDisplayState(): MarkerCollisionDisplayState {
     return this.collisionDisplayState;
+  }
+
+  /**
+   * Shows or hides the marker without removing it from the map. A hidden
+   * marker fades out like a marker hidden by a collision, and takes no part
+   * in collisions: it fires no collision events and does not hide or minimize
+   * other markers. A shown marker fades back in and rejoins the collisions.
+   * @param visible - `true` to show the marker, `false` to hide it.
+   */
+  setVisible(visible: boolean): this {
+    if (visible === this.visible) return this;
+    this.visible = visible;
+
+    const map = MarkerManager.getMap(this);
+    if (map) {
+      // the collision pass decides the display state, so a shown marker fades
+      // back in to the state its collisions give it (visible or minimized)
+      MarkerManager.invalidateCollisions(map);
+    } else {
+      this[ApplyCollisionDisplayStateSymbol](visible ? "visible" : "hidden");
+    }
+    return this;
+  }
+
+  /** Returns whether the marker is shown — see {@link setVisible}. Defaults to `true`. */
+  isVisible(): boolean {
+    return this.visible;
   }
 
   /** The visual props the minimized appearance overrides for this marker. */
