@@ -270,6 +270,11 @@ export function updateMarkerElement(element: HTMLElement, props: PendingMarkerUp
     applyShape(wrapper, props.shape ?? DEFAULT_SHAPE);
   }
 
+  // after size and shape, so the icon is drawn into the shape SVG of the size and shape this update ends at
+  if ("icon" in props) {
+    applyIcon(wrapper, props.icon);
+  }
+
   if ("debug" in props) {
     applyDebug(wrapper, Boolean(props.debug));
   }
@@ -330,6 +335,41 @@ function applyContent(wrapper: HTMLElement, value: string | undefined): void {
   existing?.remove();
   setInnerFillHidden(svg, false); // an image may have hidden it
   appendTextContent(svg, value, layout);
+}
+
+//#endregion
+
+//#region applyIcon
+
+/**
+ * Applies an icon update to a live marker. An icon replaces any other
+ * content (text, image or template content, or the shape's default icon).
+ * A clear removes only an icon set by the user, and restores the shape's
+ * default icon; other content stays.
+ * @param wrapper - The marker wrapper element.
+ * @param icon - Built-in icon name, or `undefined` to clear the icon.
+ */
+function applyIcon(wrapper: HTMLElement, icon: MapTilerMarkerIcon | undefined): void {
+  const svg = getShapeSvg(wrapper);
+  if (!svg) return;
+
+  const existing = svg.querySelector(".marker-content");
+  const layout = getSvgLayout(svg);
+  const existingIcon = existing instanceof SVGGElement && !existing.classList.contains(DEFAULT_CONTENT_CLASSNAME) ? existing.dataset.icon : undefined;
+
+  if (!icon) {
+    if (!existingIcon) return;
+    existing?.remove();
+    ensureDefaultContent(svg, layout);
+    return;
+  }
+
+  if (existingIcon === icon) return;
+
+  existing?.remove();
+  setInnerFillHidden(svg, false); // an image may have hidden it
+  // an unknown icon draws nothing: fall back to the shape's default icon
+  if (!appendIconContent(svg, icon, layout)) ensureDefaultContent(svg, layout);
 }
 
 //#endregion
