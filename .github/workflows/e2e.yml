@@ -1,16 +1,7 @@
 name: Playwright Tests
 on:
   pull_request:
-    branches: [ main, next ]
-    types: [opened, synchronize]
-    paths:
-       - 'e2e/**'
-       - 'src/**'
-       - 'playwright.config.ts'
-       - 'package.json'
-       - 'package-lock.json'
-       - 'tsconfig.json'
-       - 'vite.config-e2e.ts'
+    types: [opened, synchronize, reopened]
 jobs:
   e2e:
     timeout-minutes: 30
