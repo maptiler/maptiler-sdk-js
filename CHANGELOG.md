@@ -12,6 +12,7 @@
 - Adds `config.logLevel` (`"debug"`, `"info"`, `"warn"`, `"error"` or `"silent"`) to choose which messages the SDK logs to the console, and `config.logStackTraces` to add the call stack to them. Unless set, the SDK logs warnings and errors.
 - The SDK messages share one format, which names the part of the SDK that logs them: `[MapTiler][WARN][Map][setStyle]: …`.
 - Warnings raised on every frame or restyle, and deprecation warnings, are logged only once.
+- Adds the `Marker` `visible` option (default `true`), `marker.setVisible()` and `marker.isVisible()`, to hide a marker without removing it. A hidden marker fades out like a marker hidden by a collision, and takes no part in collisions.
 
 ### ⚙️ Others
 - The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.
