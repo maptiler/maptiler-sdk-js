@@ -124,52 +124,186 @@ describe("Marker constructor", () => {
 //#region Custom element transforms
 
 describe("custom element transforms", () => {
-  it("wraps the custom element in an SDK root and makes it the transform wrapper", () => {
+  it("uses the custom element as the marker's root", () => {
     const el = document.createElement("div");
     const marker = new Marker({ element: el });
-    const root = marker.getElement();
-    expect(root).not.toBe(el);
-    expect(el.parentElement).toBe(root);
-    expect(el.classList.contains("marker-transform-wrapper")).toBe(true);
+    expect(marker.getElement()).toBe(el);
+    expect(el.classList.contains("marker-transform-wrapper")).toBe(false);
   });
 
-  it("keeps the custom element's own children and inline transform when no rotation or scale is given", () => {
+  it("keeps the custom element's own children and does not write a transform before MapLibre positions it", () => {
     const el = document.createElement("div");
     const child = document.createElement("span");
     el.appendChild(child);
-    el.style.transform = "skewX(10deg)";
-    new Marker({ element: el });
+    new Marker({ element: el, rotation: 30, scale: [2, 3] });
     expect(child.parentElement).toBe(el);
-    expect(el.style.transform).toBe("skewX(10deg)");
+    expect(el.style.transform).not.toContain("rotate");
+    expect(el.style.transform).not.toContain("scale");
   });
 
-  it("applies the initial rotation and scale to the custom element", () => {
+  it("sets default transform custom properties on the custom element", () => {
     const el = document.createElement("div");
-    const marker = new Marker({ element: el, rotation: 30, scale: [2, 3] });
-    expect(el.style.transform).toContain("scale(2, 3)");
-    expect(el.style.transform).toContain("rotate(30deg)");
-    expect(marker.getElement().style.transform).not.toContain("rotate");
+    new Marker({ element: el });
+    expect(el.style.getPropertyValue("--marker-rotation")).toBe("0deg");
+    expect(el.style.getPropertyValue("--marker-scale-x")).toBe("1");
+    expect(el.style.getPropertyValue("--marker-scale-y")).toBe("1");
+    expect(el.style.getPropertyValue("--marker-lift")).toBe("0px");
   });
 
-  it("writes setRotation and setScale to the custom element, not the MapLibre-positioned root", () => {
+  it("sets the initial rotation and scale as custom properties on the custom element", () => {
+    const el = document.createElement("div");
+    new Marker({ element: el, rotation: 30, scale: [2, 3] });
+    expect(el.style.getPropertyValue("--marker-rotation")).toBe("30deg");
+    expect(el.style.getPropertyValue("--marker-scale-x")).toBe("2");
+    expect(el.style.getPropertyValue("--marker-scale-y")).toBe("3");
+  });
+
+  it("writes setRotation and setScale as custom properties on the custom element", () => {
     const el = document.createElement("div");
     const marker = new Marker({ element: el });
     marker.setRotation(45);
     marker.setScale([2, 2]);
     marker[FlushDOMUpdatesSymbol]();
-    expect(el.style.transform).toContain("scale(2, 2)");
-    expect(el.style.transform).toContain("rotate(45deg)");
-    expect(marker.getElement().style.transform).not.toContain("rotate");
+    expect(el.style.getPropertyValue("--marker-rotation")).toBe("45deg");
+    expect(el.style.getPropertyValue("--marker-scale-x")).toBe("2");
+    expect(el.style.getPropertyValue("--marker-scale-y")).toBe("2");
+    expect(el.style.transform).not.toContain("rotate");
   });
 
-  it("keeps the custom element's transform when MapLibre repositions the root", () => {
+  it("keeps the custom properties when MapLibre repositions the element", () => {
     const map = createMockMap();
     const el = document.createElement("div");
     const marker = registeredMarker(map, { element: el });
     marker.setRotation(90);
     marker[FlushDOMUpdatesSymbol]();
     marker.setLngLat([10, 10]);
-    expect(el.style.transform).toContain("rotate(90deg)");
+    expect(el.style.getPropertyValue("--marker-rotation")).toBe("90deg");
+  });
+
+  /** Splits the root transform into MapLibre's part and the SDK part that follows it. */
+  function splitTransform(transform: string): { ml: string; sdk: string } {
+    const index = transform.indexOf(" translateY(");
+    return index === -1 ? { ml: transform, sdk: "" } : { ml: transform.slice(0, index), sdk: transform.slice(index + 1) };
+  }
+
+  function countOf(haystack: string, needle: string): number {
+    return haystack.split(needle).length - 1;
+  }
+
+  it("appends the SDK transform to MapLibre's transform once the marker is on a map", () => {
+    const map = createMockMap();
+    const el = document.createElement("div");
+    registeredMarker(map, { element: el, rotation: 30, scale: [2, 3] });
+    const { ml, sdk } = splitTransform(el.style.transform);
+    expect(ml).toMatch(/^translate\(/);
+    expect(ml).toContain("translate(400px, 300px)");
+    expect(sdk).toBe("translateY(0px) scale(2, 3) rotate(30deg)");
+    expect(el.style.transform.endsWith(sdk)).toBe(true);
+  });
+
+  it("appends no SDK transform at rest", () => {
+    const map = createMockMap();
+    const el = document.createElement("div");
+    const marker = registeredMarker(map, { element: el });
+    expect(el.style.transform).toMatch(/^translate\(/);
+    expect(el.style.transform).not.toContain("translateY(");
+    expect(el.style.transform).not.toContain("scale(");
+
+    marker.setRotation(45);
+    marker[FlushDOMUpdatesSymbol]();
+    marker.setRotation(0);
+    marker[FlushDOMUpdatesSymbol]();
+    expect(el.style.transform).not.toContain("translateY(");
+    expect(el.style.transform).not.toContain("rotate(");
+  });
+
+  it("never duplicates the SDK transform on repeated setters before addTo()", () => {
+    const map = createMockMap();
+    const el = document.createElement("div");
+    const marker = new Marker({ element: el, rotation: 10 });
+    for (let i = 0; i < 3; i++) {
+      marker.setRotation(20 + i);
+      marker.setScale([2, 2]);
+      marker[FlushDOMUpdatesSymbol]();
+      marker.setLngLat([i, i]);
+    }
+    expect(el.style.transform).not.toContain("rotate(");
+
+    marker.setLngLat([0, 0]);
+    MarkerManager.register(marker, map);
+    expect(countOf(el.style.transform, "translateY(")).toBe(1);
+    expect(splitTransform(el.style.transform).sdk).toBe("translateY(0px) scale(2, 2) rotate(22deg)");
+  });
+
+  it("never duplicates the SDK transform on repeated setters and updates after remove()", () => {
+    const map = createMockMap();
+    const el = document.createElement("div");
+    const marker = registeredMarker(map, { element: el, rotation: 10 });
+    marker.remove();
+    for (let i = 0; i < 3; i++) {
+      marker.setRotation(20 + i);
+      marker.setScale([2, 2]);
+      marker[FlushDOMUpdatesSymbol]();
+      marker.setLngLat([i, i]);
+    }
+    expect(countOf(el.style.transform, "translateY(")).toBe(1);
+    expect(splitTransform(el.style.transform).sdk).toBe("translateY(0px) scale(2, 2) rotate(22deg)");
+  });
+
+  it("updates the trailing SDK transform on setRotation and setScale, and keeps MapLibre's transform", () => {
+    const map = createMockMap();
+    const el = document.createElement("div");
+    const marker = registeredMarker(map, { element: el });
+    const ml = el.style.transform;
+
+    marker.setRotation(45);
+    marker[FlushDOMUpdatesSymbol]();
+    expect(el.style.transform).toBe(`${ml} translateY(0px) scale(1, 1) rotate(45deg)`);
+
+    marker.setScale([1.5, 1.5]);
+    marker[FlushDOMUpdatesSymbol]();
+    expect(el.style.transform).toBe(`${ml} translateY(0px) scale(1.5, 1.5) rotate(45deg)`);
+
+    // MapLibre repositions the element: its new transform replaces the old one, the SDK part follows it once
+    marker.setLngLat([10, 10]);
+    const { ml: moved, sdk } = splitTransform(el.style.transform);
+    expect(moved).not.toBe(ml);
+    expect(moved).toContain("translate(500px, 200px)");
+    expect(sdk).toBe("translateY(0px) scale(1.5, 1.5) rotate(45deg)");
+
+    // a map move calls MapLibre's update again
+    (map as unknown as { fire: (type: string) => void }).fire("move");
+    expect(countOf(el.style.transform, "translateY(")).toBe(1);
+    expect(splitTransform(el.style.transform).ml).toBe(moved);
+  });
+
+  it("updates the trailing SDK transform with the lifecycle lift, and keeps MapLibre's transform", async () => {
+    vi.useFakeTimers();
+    const map = createMockMap();
+    const el = document.createElement("div");
+    const marker = new Marker({ element: el, animations: { enter: { preset: "drop", duration: 1000 } } });
+    marker.setLngLat([0, 0]);
+    MarkerManager.register(marker, map);
+
+    await vi.advanceTimersByTimeAsync(100);
+    const { ml, sdk } = splitTransform(el.style.transform);
+    expect(ml).toMatch(/^translate\(/);
+    expect(sdk).toMatch(/^translateY\(-[\d.]+px\) scale\(1, 1\) rotate\(0deg\)$/);
+
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(el.style.transform).toBe(ml);
+  });
+
+  // Guards the `_update` hook against a MapLibre upgrade: MapLibre's `Marker._update` must stay an instance
+  // property that writes the positioning transform to the element.
+  it("guard: MapLibre's `_update` is hooked, so the root transform is MapLibre's followed by the SDK transform", () => {
+    const map = createMockMap();
+    const el = document.createElement("div");
+    const marker = registeredMarker(map, { element: el, rotation: 30, scale: [2, 3] });
+    expect(typeof (marker as unknown as { _update?: unknown })._update).toBe("function");
+    marker.setLngLat([5, 5]);
+    expect(el.style.transform.startsWith("translate(")).toBe(true);
+    expect(el.style.transform.endsWith(" translateY(0px) scale(2, 3) rotate(30deg)")).toBe(true);
   });
 });
 
