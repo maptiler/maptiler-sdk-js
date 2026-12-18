@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { CustomRenderMethodInput } from "maplibre-gl";
 import type { Map as MapSDK } from "../src/Map";
 import { OutsideCutlineLayer, type OutsideCutlineLayerData } from "../src/ImageViewer/OutsideCutlineLayer";
+import { createObject3D } from "../src/utils/webgl-utils";
 import type { ImageViewerCutline } from "../src/ImageViewer/cutline";
 
 type Buffer = { name: string };
@@ -289,5 +290,17 @@ describe("OutsideCutlineLayer", () => {
 
     expect(getUploads("cutline")).toHaveLength(2);
     expect(gl.draws).toHaveLength(4);
+  });
+
+  it("does not set up or draw anything when added while the WebGL context is lost", () => {
+    // what createObject3D returns on a lost context
+    vi.mocked(createObject3D).mockReturnValueOnce(null);
+
+    expect(() => {
+      addLayer();
+      render();
+    }).not.toThrow();
+    expect(gl.createBuffer).not.toHaveBeenCalled();
+    expect(gl.draws).toHaveLength(0);
   });
 });

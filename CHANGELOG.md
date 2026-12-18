@@ -56,11 +56,16 @@
 - Fixes `Marker`s with a custom `element` getting the default `maptiler` shape's inverted colours. Unless set, `--marker-inner-color`, `--marker-outer-color` and `--marker-content-color` now follow the ordinary palette (inner = fill, outer = body or border).
 - Types `Marker` `priority` as a number only and removes the `MarkerPriorityExpression` type. Expression priorities were never evaluated and counted as `0`.
 - Fixes `new Marker(options)` not compiling when `options` is typed as `MapTilerMarkerOptions` or `MapTilerMarkerSVGOptions | MapTilerMarkerElementOptions`.
+- Fixes `Marker`s with a custom `element` ignoring `rotation` and `scale` (the options, `setRotation()` and `setScale()`, transitions, and the enter, exit and idle animations). MapLibre overwrote the transform on the element when it positioned the marker. The SDK now applies the rotation, scale and lift to the element after MapLibre's positioning transform, and also sets them as the read-only CSS custom properties `--marker-rotation` (`deg`), `--marker-scale-x`, `--marker-scale-y` and `--marker-lift` (`px`). The element stays the marker's root, which `getElement()` returns.
+- Fixes markers drawn at sea level, under the terrain and faded as covered, when terrain is enabled through the SDK (`terrain: true`, `enableTerrain()`, the terrain control or `setTerrainExaggeration()`). Since MapLibre 6.16, elevation lookups use their own copy of the terrain exaggeration, which the SDK animation left at 0. `queryTerrainElevation()`, `project()`, `setAltitude()` markers and ground lines are fixed too, and `getTerrain()` now returns the exaggeration in use.
+- Fixes space, halo and the `ImageViewer` cutline overlay logging "Shader compilation error: null" and throwing "Cannot compile shader" when added on a map whose WebGL context is lost, for example when several maps are on one page. They now skip their setup, and are drawn again once the context is restored.
 - Fixes `ImageViewer` letting the image be panned out of view past its north-west corner. The image now keeps to the same panning limits on every side: each edge can be panned at most to the centre of the viewport, at any zoom.
 
 ### ⚙️ Others
 - Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.
 - Bumps `maplibre-gl` to 6.16.0.
+- Bumps `@maptiler/client` to 3.4.1-rc.1, which deprecates the `AI` map style variant.
+- Adds "create custom marker" and "remove custom markers" to the markers playground, to check the colours, rotation, scale and focus of custom element markers.
 
 ## 5.0.0
 
