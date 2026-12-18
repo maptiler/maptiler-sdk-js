@@ -260,6 +260,230 @@ describe("setContent / getContent", () => {
   });
 });
 
+describe("setIcon / getIcon", () => {
+  const content = (marker: Marker) => marker.getElement().querySelector<SVGElement>("svg.marker-shape .marker-content");
+  const iconGroup = (marker: Marker) => marker.getElement().querySelector<SVGGElement>("svg.marker-shape g.marker-content[data-icon]");
+
+  it("defaults to undefined", () => {
+    expect(new Marker({}).getIcon()).toBeUndefined();
+  });
+
+  it("returns the icon given to the constructor", () => {
+    expect(new Marker({ icon: "cafe" }).getIcon()).toBe("cafe");
+  });
+
+  it("sets and returns the icon", () => {
+    const marker = new Marker({ shape: "circle" });
+    marker.setIcon("star");
+    expect(marker.getIcon()).toBe("star");
+  });
+
+  it("draws the icon on the next flush", () => {
+    const marker = new Marker({ shape: "circle", size: "l" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("replaces an icon with another", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+    expect(marker.getElement().querySelectorAll("svg.marker-shape .marker-content")).toHaveLength(1);
+  });
+
+  it("clearing the icon removes it, leaving no content on a shape without a default icon", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setIcon(undefined);
+    MarkerManager.flushUpdates();
+    expect(marker.getIcon()).toBeUndefined();
+    expect(content(marker)).toBeNull();
+  });
+
+  it("clearing the icon restores the default icon of the maptiler shape", () => {
+    const marker = new Marker({ shape: "maptiler", icon: "cafe" });
+    marker.setIcon(undefined);
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("maptiler");
+  });
+
+  it("replaces the default icon of the maptiler shape", () => {
+    const marker = new Marker({ shape: "maptiler" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+    expect(marker.getElement().querySelectorAll("svg.marker-shape .marker-content")).toHaveLength(1);
+  });
+
+  it("replaces text content and clears getContent()", () => {
+    const marker = new Marker({ shape: "circle", content: "AB" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(marker.getContent()).toBeUndefined();
+    expect(marker.getElement().querySelector("svg.marker-shape text.marker-content")).toBeNull();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("text set with setContent() replaces the icon and clears getIcon()", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setContent("AB");
+    MarkerManager.flushUpdates();
+    expect(marker.getIcon()).toBeUndefined();
+    expect(iconGroup(marker)).toBeNull();
+    expect(content(marker)?.textContent).toBe("AB");
+  });
+
+  it("clearing the content keeps the icon", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setContent(undefined);
+    MarkerManager.flushUpdates();
+    expect(marker.getIcon()).toBe("cafe");
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+  });
+
+  it("the last of setContent() and setIcon() in the same frame wins", () => {
+    const iconLast = new Marker({ shape: "circle" });
+    iconLast.setContent("AB");
+    iconLast.setIcon("star");
+    const textLast = new Marker({ shape: "circle" });
+    textLast.setIcon("star");
+    textLast.setContent("AB");
+    MarkerManager.flushUpdates();
+
+    expect(iconGroup(iconLast)?.dataset.icon).toBe("star");
+    expect(content(textLast)?.textContent).toBe("AB");
+    expect(iconGroup(textLast)).toBeNull();
+  });
+
+  it("replaces image (url) content and shows the inner fill again", () => {
+    const marker = new Marker({ shape: "circle", url: "https://example.com/a.png" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(marker.getElement().querySelector("svg.marker-shape image")).toBeNull();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+    for (const inner of marker.getElement().querySelectorAll<SVGElement>("svg.marker-shape .marker-inner")) {
+      expect(inner.style.visibility).toBe("");
+    }
+  });
+
+  it("clearing the icon of a marker that shows an image keeps the image", () => {
+    const marker = new Marker({ shape: "circle", url: "https://example.com/a.png" });
+    marker.setIcon(undefined);
+    MarkerManager.flushUpdates();
+    expect(marker.getElement().querySelector("svg.marker-shape image")).not.toBeNull();
+  });
+
+  it("draws the icon in the content colour, and follows a content colour change", () => {
+    const marker = new Marker({ shape: "circle", size: "l", contentColor: "#ff0000" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+    expect(iconGroup(marker)?.getAttribute("fill")).toBe("var(--marker-content-color)");
+    expect(wrapper.style.getPropertyValue("--marker-content-color")).toBe("#ff0000");
+
+    marker.setContentColor("#00ff00");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.getAttribute("fill")).toBe("var(--marker-content-color)");
+    expect(wrapper.style.getPropertyValue("--marker-content-color")).toBe("#00ff00");
+  });
+
+  it("draws the icon at the current size: 16, 12 and 8 px for l, m and s", () => {
+    for (const [size, transform] of [
+      ["l", /^translate\([^)]*\)$/],
+      ["m", /^translate\([^)]*\) scale\(0\.75\)$/],
+      ["s", /^translate\([^)]*\) scale\(0\.5\)$/],
+    ] as const) {
+      const marker = new Marker({ shape: "circle", size });
+      marker.setIcon("star");
+      MarkerManager.flushUpdates();
+      expect(iconGroup(marker)?.getAttribute("transform"), size).toMatch(transform);
+    }
+  });
+
+  it("redraws the icon for the new size when the size changes", () => {
+    const marker = new Marker({ shape: "circle", size: "l" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    marker.setSize("s");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.getAttribute("transform")).toContain("scale(0.5)");
+  });
+
+  it("keeps the icon when the shape changes", () => {
+    const marker = new Marker({ shape: "circle" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    marker.setShape("square");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("shows no content at xs", () => {
+    const marker = new Marker({ shape: "circle", size: "xs" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(marker.getIcon()).toBe("star");
+    expect(marker.getElement().querySelector("svg.marker-dot")).not.toBeNull();
+    expect(iconGroup(marker)).toBeNull();
+  });
+
+  it("hides the icon at xs, and shows it again at a larger size", () => {
+    const marker = new Marker({ shape: "circle", size: "l" });
+    marker.setIcon("star");
+    marker.setSize("xs");
+    MarkerManager.flushUpdates();
+    const shapeSvg = marker.getElement().querySelector<SVGSVGElement>("svg.marker-shape");
+    expect(shapeSvg?.style.display).toBe("none");
+
+    marker.setSize("m");
+    MarkerManager.flushUpdates();
+    expect(marker.getElement().querySelector<SVGSVGElement>("svg.marker-shape")?.style.display).toBe("block");
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("draws an icon set at xs once a marker built at xs grows", () => {
+    const marker = new Marker({ shape: "circle", size: "xs" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    marker.setSize("l");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("warns and keeps the default content for an unknown icon", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const marker = new Marker({ shape: "maptiler" });
+    marker.setIcon("nope-unknown" as never);
+    MarkerManager.flushUpdates();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown marker icon "nope-unknown"'));
+    expect(iconGroup(marker)?.dataset.icon).toBe("maptiler");
+    warn.mockRestore();
+  });
+
+  it("has no effect on a custom element marker, and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const marker = new Marker({ element: document.createElement("div") });
+    marker.setIcon("star");
+    expect(marker.getIcon()).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("setIcon()"));
+    warn.mockRestore();
+  });
+
+  it("redraws the icon after a hover state that sets text content ends", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setUIState("hover", { content: "AB" });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    expect(content(marker)?.textContent).toBe("AB");
+
+    wrapper.dispatchEvent(new Event("pointerleave"));
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+    expect(marker.getElement().querySelector("svg.marker-shape text.marker-content")).toBeNull();
+  });
+});
+
 describe("setPriority / getPriority", () => {
   it("sets and returns the priority", () => {
     const marker = new Marker({});

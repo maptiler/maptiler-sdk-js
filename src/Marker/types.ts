@@ -382,8 +382,8 @@ export type MarkerContent = MarkerContentTypeNone | MarkerContentTypeIcon | Mark
 /** UI "state" types that can restyle a marker. */
 export type MapTilerMarkerUIStateName = "hover" | "focus" | "active" | "dragging";
 
-/** Property overrides applied while a UI state is active. Keys are any settable marker property (e.g. `shape`, `opacity`, `scale`). */
-export type UIStateSpec = Partial<MapTilerMarkerElementProps>;
+/** Property overrides applied while a UI state is active. Keys are any settable marker property (e.g. `shape`, `opacity`, `scale`), except `icon`. */
+export type UIStateSpec = Partial<Omit<MapTilerMarkerElementProps, "icon">>;
 
 /** Per-state property overrides, keyed by UI state name. */
 export type MapTilerMarkerUIStates = Partial<Record<MapTilerMarkerUIStateName, UIStateSpec>>;
@@ -504,7 +504,10 @@ type MapTilerMarkerElementPropKeys =
   | "debug"
   | "priority";
 
-export type MapTilerMarkerElementProps = Pick<MapTilerMarkerBaseOptions, MapTilerMarkerElementPropKeys>;
+export type MapTilerMarkerElementProps = Pick<MapTilerMarkerBaseOptions, MapTilerMarkerElementPropKeys> & {
+  /** Built-in icon shown as the marker content — see {@link MarkerContentTypeIcon}. */
+  icon?: MapTilerMarkerIcon;
+};
 
 export type MapTilerMarkerOptions = MapTilerMarkerBaseOptions & MarkerContent;
 
