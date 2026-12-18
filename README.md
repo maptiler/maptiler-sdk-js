@@ -1646,13 +1646,9 @@ new Marker({ element: myElement });
 
 With `element`, the shape and size options do not apply. The colour and shadow options are set on the element as CSS custom properties, so its own styles can use them.
 
-The element is the marker's root, which `getElement()` returns. MapLibre positions it with its `transform`, so the SDK does not rotate or scale it. It sets the rotation, scale and lift (from the options, the setters, transitions and animations) as CSS custom properties instead. Apply them to a child of the element:
+The element is the marker's root, which `getElement()` returns. The SDK applies the rotation, scale and lift (from the options, the setters, transitions and animations) to the element itself, after MapLibre's positioning `transform`.
 
-```css
-.my-marker > .content {
-  transform: translateY(var(--marker-lift)) scale(var(--marker-scale-x), var(--marker-scale-y)) rotate(var(--marker-rotation));
-}
-```
+The SDK also sets these values on the element as the CSS custom properties `--marker-rotation` (`deg`), `--marker-scale-x`, `--marker-scale-y` and `--marker-lift` (`px`). They are read-only information for the element's own styles. Do not apply them to a `transform` as well, or the rotation, scale and lift occur twice.
 
 #### Collisions
 
