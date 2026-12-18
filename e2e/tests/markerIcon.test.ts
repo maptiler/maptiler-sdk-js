@@ -155,3 +155,64 @@ test("shows no icon at xs", async ({ page }) => {
   await update(page, "icon-cafe-l", "setSize", "xs");
   expect(await readContent(page, "icon-cafe-l")).toMatchObject({ getIcon: "star", icon: null });
 });
+
+//#region Screenshots
+
+/** Screenshots one marker's element, so the drawn icon itself is compared, not only its `data-icon`. */
+async function expectMarkerScreenshot(page: Page, id: string, name: string) {
+  await page.evaluate((id) => {
+    (window as unknown as { __markers: Record<string, Marker> }).__markers[id].getElement().dataset.testid = id;
+  }, id);
+  await expect(page.getByTestId(id)).toHaveScreenshot(name, { animations: "disabled" });
+}
+
+test("screenshot: setIcon() draws an icon on a marker without one", async ({ page }) => {
+  await loadFixture(page);
+
+  await update(page, "circle-m", "setIcon", "star");
+  await expectMarkerScreenshot(page, "circle-m", "marker-icon-set.png");
+});
+
+test("screenshot: setIcon() replaces another icon", async ({ page }) => {
+  await loadFixture(page, { view: "icons" });
+
+  await update(page, "icon-cafe-l", "setIcon", "star");
+  await expectMarkerScreenshot(page, "icon-cafe-l", "marker-icon-replaces-icon.png");
+});
+
+test("screenshot: setIcon() replaces text and image content", async ({ page }) => {
+  await loadFixture(page);
+
+  await update(page, "circle-text", "setIcon", "star");
+  await expectMarkerScreenshot(page, "circle-text", "marker-icon-replaces-text.png");
+
+  await update(page, "circle-image", "setIcon", "star");
+  await expectMarkerScreenshot(page, "circle-image", "marker-icon-replaces-image.png");
+});
+
+test("screenshot: clearing the icon brings back the default icon of the maptiler shape", async ({ page }) => {
+  await loadFixture(page, { view: "icons" });
+
+  await update(page, "icon-cafe-maptiler", "setIcon", undefined);
+  await expectMarkerScreenshot(page, "icon-cafe-maptiler", "marker-icon-cleared-maptiler.png");
+});
+
+test("screenshot: the icon follows a content colour change", async ({ page }) => {
+  await loadFixture(page, { view: "icons" });
+
+  await update(page, "icon-cafe-custom", "setIcon", "star");
+  await update(page, "icon-cafe-custom", "setContentColor", "#118ab2");
+  await expectMarkerScreenshot(page, "icon-cafe-custom", "marker-icon-content-color.png");
+});
+
+test("screenshot: the icon is drawn at each size", async ({ page }) => {
+  await loadFixture(page, { view: "icons" });
+
+  for (const size of ["l", "m", "s"] as const) {
+    const id = `icon-cafe-${size}`;
+    await update(page, id, "setIcon", "star");
+    await expectMarkerScreenshot(page, id, `marker-icon-size-${size}.png`);
+  }
+});
+
+//#endregion
