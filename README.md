@@ -1633,6 +1633,16 @@ map.removeMarkers(); // all markers, or pass a list of ids
 
 Removing a marker plays its exit animation first, if it has one (see [Animations](#animations)). Pass `{ immediate: true }` to `removeMarker()` or `removeMarkers()` to remove markers straight away.
 
+To hide a marker without removing it, set `visible: false` or call `setVisible()`. A hidden marker fades out, and takes no part in collisions until it is shown again:
+
+```ts
+const marker = new Marker({ lngLat: [8.54, 47.37], visible: false });
+map.addMarker(marker); // added, but not shown
+
+marker.setVisible(true); // fades in
+marker.isVisible(); // true
+```
+
 > [!WARNING]
 > `marker.addTo(map)` is deprecated. It now delegates to `map.addMarker(marker)` and logs a one-time warning. Use `map.addMarker()` instead.
 

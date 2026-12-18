@@ -746,6 +746,106 @@ describe("getCollisionDisplayState", () => {
 
 //#endregion
 
+//#region Visibility
+
+describe("visible option / setVisible / isVisible", () => {
+  const HIDDEN_CLASS = "maptiler-marker-collision-hidden";
+  const CULLED_CLASS = "maptiler-marker-collision-culled";
+
+  it("defaults to visible", () => {
+    const marker = new Marker({});
+    expect(marker.isVisible()).toBe(true);
+    expect(marker.getElement().classList.contains(HIDDEN_CLASS)).toBe(false);
+  });
+
+  it("visible: true is the same as the default", () => {
+    const marker = new Marker({ visible: true });
+    expect(marker.isVisible()).toBe(true);
+    expect(marker.getCollisionDisplayState()).toBe("visible");
+  });
+
+  it("visible: false hides the marker at once, with no fade", () => {
+    const marker = new Marker({ visible: false });
+    const el = marker.getElement();
+
+    expect(marker.isVisible()).toBe(false);
+    expect(marker.getCollisionDisplayState()).toBe("hidden");
+    expect(el.classList.contains(HIDDEN_CLASS)).toBe(true);
+    expect(el.classList.contains(CULLED_CLASS)).toBe(true);
+  });
+
+  it("setVisible returns the marker, for chaining", () => {
+    const marker = new Marker({});
+    expect(marker.setVisible(false)).toBe(marker);
+  });
+
+  it("setVisible(false) off a map fades the marker out, then culls it", () => {
+    vi.useFakeTimers();
+    const marker = new Marker({});
+    const el = marker.getElement();
+
+    marker.setVisible(false);
+
+    expect(marker.isVisible()).toBe(false);
+    expect(marker.getCollisionDisplayState()).toBe("hidden");
+    expect(el.classList.contains(HIDDEN_CLASS)).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(el.classList.contains(CULLED_CLASS)).toBe(true);
+  });
+
+  it("setVisible(true) off a map shows a marker created hidden", () => {
+    const marker = new Marker({ visible: false });
+    const el = marker.getElement();
+
+    marker.setVisible(true);
+
+    expect(marker.isVisible()).toBe(true);
+    expect(marker.getCollisionDisplayState()).toBe("visible");
+    expect(el.classList.contains(HIDDEN_CLASS)).toBe(false);
+    expect(el.classList.contains(CULLED_CLASS)).toBe(false);
+  });
+
+  it("setVisible with the current value does nothing", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    MarkerManager.flushUpdates();
+    const invalidate = vi.spyOn(MarkerManager, "invalidateCollisions");
+
+    marker.setVisible(true);
+
+    expect(invalidate).not.toHaveBeenCalled();
+    invalidate.mockRestore();
+  });
+
+  it("setVisible on a map leaves the display state to the next collision pass", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    MarkerManager.flushUpdates();
+
+    marker.setVisible(false);
+    expect(marker.getCollisionDisplayState()).toBe("visible");
+
+    MarkerManager.flushUpdates();
+    expect(marker.getCollisionDisplayState()).toBe("hidden");
+
+    marker.setVisible(true);
+    MarkerManager.flushUpdates();
+    expect(marker.getCollisionDisplayState()).toBe("visible");
+    expect(marker.getElement().classList.contains(CULLED_CLASS)).toBe(false);
+  });
+
+  it("keeps the other properties while hidden", () => {
+    const marker = new Marker({ shape: "circle", content: "A" });
+    marker.setVisible(false);
+    marker.setContent("B");
+    marker.setVisible(true);
+    expect(marker.getShape()).toBe("circle");
+    expect(marker.getContent()).toBe("B");
+  });
+});
+
+//#endregion
+
 //#region ApplyCollisionDisplayStateSymbol (fade/timer state machine)
 
 const COLLISION_HIDDEN_CLASS = "maptiler-marker-collision-hidden";

@@ -305,6 +305,125 @@ describe("collision detection pass", () => {
     expect(low.getCollisionDisplayState()).toBe("hidden");
   });
 
+  it("a hidden marker does not hide a lower-priority marker it overlaps", () => {
+    const map = createMockMap();
+    MarkerManager.setCollisionOptions(map, { behaviour: CollisionBehaviour.HIDE_BY_PRIORITY });
+    const high = footprintMarker([0, 0], 20, { priority: 2, visible: false });
+    const low = footprintMarker([0.5, 0], 20, { priority: 1 });
+
+    MarkerManager.register(high, map);
+    MarkerManager.register(low, map);
+    MarkerManager.flushUpdates();
+
+    expect(high.getCollisionDisplayState()).toBe("hidden");
+    expect(low.getCollisionDisplayState()).toBe("visible");
+  });
+
+  it("a hidden marker does not minimize a lower-priority marker it overlaps", () => {
+    const map = createMockMap();
+    MarkerManager.setCollisionOptions(map, { behaviour: CollisionBehaviour.MINIMIZE_BY_PRIORITY });
+    const high = footprintMarker([0, 0], 20, { priority: 2, visible: false });
+    const low = footprintMarker([0.5, 0], 20, { priority: 1 });
+
+    MarkerManager.register(high, map);
+    MarkerManager.register(low, map);
+    MarkerManager.flushUpdates();
+
+    expect(low.getCollisionDisplayState()).toBe("visible");
+  });
+
+  it("hiding the winner of a collision shows the marker it hid, and showing it again hides that marker again", () => {
+    const map = createMockMap();
+    MarkerManager.setCollisionOptions(map, { behaviour: CollisionBehaviour.HIDE_BY_PRIORITY });
+    const high = footprintMarker([0, 0], 20, { priority: 2 });
+    const low = footprintMarker([0.5, 0], 20, { priority: 1 });
+    MarkerManager.register(high, map);
+    MarkerManager.register(low, map);
+    MarkerManager.flushUpdates();
+    expect(low.getCollisionDisplayState()).toBe("hidden");
+
+    high.setVisible(false);
+    MarkerManager.flushUpdates();
+    expect(high.getCollisionDisplayState()).toBe("hidden");
+    expect(low.getCollisionDisplayState()).toBe("visible");
+
+    high.setVisible(true);
+    MarkerManager.flushUpdates();
+    expect(high.getCollisionDisplayState()).toBe("visible");
+    expect(low.getCollisionDisplayState()).toBe("hidden");
+  });
+
+  it("a shown minimize-by-priority loser comes back minimized, not full size", () => {
+    const map = createMockMap();
+    MarkerManager.setCollisionOptions(map, { behaviour: CollisionBehaviour.MINIMIZE_BY_PRIORITY });
+    const high = footprintMarker([0, 0], 20, { priority: 2 });
+    const low = footprintMarker([0.5, 0], 20, { priority: 1, visible: false });
+    MarkerManager.register(high, map);
+    MarkerManager.register(low, map);
+    MarkerManager.flushUpdates();
+    expect(low.getCollisionDisplayState()).toBe("hidden");
+
+    low.setVisible(true);
+    MarkerManager.flushUpdates();
+    expect(low.getCollisionDisplayState()).toBe("minimized");
+  });
+
+  it("a hidden marker fires no collision events and is left out of the collision groups", () => {
+    const map = createMockMap();
+    const a = footprintMarker([0, 0], 20);
+    const b = footprintMarker([0.5, 0], 20, { visible: false });
+    const onOverlapA = vi.fn();
+    const onOverlapB = vi.fn();
+    a.on("markeroverlap", onOverlapA);
+    b.on("markeroverlap", onOverlapB);
+
+    MarkerManager.register(a, map);
+    MarkerManager.register(b, map);
+    MarkerManager.flushUpdates();
+
+    expect(onOverlapA).not.toHaveBeenCalled();
+    expect(onOverlapB).not.toHaveBeenCalled();
+    expect(MarkerManager.getCollisionGroups(map).overlap).toHaveLength(0);
+  });
+
+  it("hiding a colliding marker fires exit events, and showing it fires enter events", () => {
+    const map = createMockMap();
+    const a = footprintMarker([0, 0], 20);
+    const b = footprintMarker([0.5, 0], 20);
+    MarkerManager.register(a, map);
+    MarkerManager.register(b, map);
+    MarkerManager.flushUpdates();
+
+    const onOverlap = vi.fn();
+    a.on("markeroverlap", onOverlap);
+
+    b.setVisible(false);
+    MarkerManager.flushUpdates();
+    expect(onOverlap).toHaveBeenCalledTimes(1);
+    const [exitEvent] = onOverlap.mock.calls[0] as [{ exited: Marker[] }];
+    expect(exitEvent.exited).toContain(b);
+
+    b.setVisible(true);
+    MarkerManager.flushUpdates();
+    expect(onOverlap).toHaveBeenCalledTimes(2);
+    const [enterEvent] = onOverlap.mock.calls[1] as [{ entered: Marker[] }];
+    expect(enterEvent.entered).toContain(b);
+  });
+
+  it("keeps a hidden marker hidden when it is removed, so it does not show when re-added", () => {
+    const map = createMockMap();
+    const marker = footprintMarker([0, 0], 20, { visible: false });
+    MarkerManager.register(marker, map);
+    MarkerManager.flushUpdates();
+
+    MarkerManager.deregister(marker);
+    expect(marker.getCollisionDisplayState()).toBe("hidden");
+
+    MarkerManager.register(marker, map);
+    MarkerManager.flushUpdates();
+    expect(marker.getCollisionDisplayState()).toBe("hidden");
+  });
+
   it("hides markers that fall outside the viewport, regardless of collisions", () => {
     const map = createMockMap();
     // canvas is 800x600; margin 200px -> anything past x=1000 is offscreen
