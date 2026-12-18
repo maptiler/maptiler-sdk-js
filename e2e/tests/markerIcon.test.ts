@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import loadFixtureAndGetMapHandle from "./helpers/loadFixtureAndGetMapHandle";
+import type { Marker } from "../../src/index";
 
 // Uses the `markers` fixture: `?view=icons` puts every built-in icon on circle markers at each size (`icon-<name>-<size>`),
 // on the maptiler shape (`icon-<name>-maptiler`) and on squares with a custom content colour (`icon-<name>-custom`).
 // The default view has a marker per shape and content type (`circle-text`, `circle-image`, `maptiler-m`, …).
 
-type MarkerApi = import("../../src/index").Marker;
 type IconInfo = {
   getIcon: string | undefined;
   getContent: string | undefined;
@@ -28,7 +28,7 @@ async function loadFixture(page: Page, queryParams?: { view?: "icons" }) {
 async function update(page: Page, id: string, change: "setIcon" | "setContent" | "setContentColor" | "setSize", value: string | undefined) {
   await page.evaluate(
     ([id, change, value]) => {
-      const marker = (window as unknown as { __markers: Record<string, MarkerApi> }).__markers[id];
+      const marker = (window as unknown as { __markers: Record<string, Marker> }).__markers[id];
       (marker[change] as (value: string | undefined) => void).call(marker, value);
     },
     [id, change, value] as const,
@@ -39,7 +39,7 @@ async function update(page: Page, id: string, change: "setIcon" | "setContent" |
 /** Reads a marker's content: the getters, the drawn icon (its name, rendered fill and on-screen size), any text and any image. */
 async function readContent(page: Page, id: string): Promise<IconInfo> {
   return page.evaluate((id) => {
-    const marker = (window as unknown as { __markers: Record<string, MarkerApi> }).__markers[id];
+    const marker = (window as unknown as { __markers: Record<string, Marker> }).__markers[id];
     if (!marker) throw new Error(`No marker "${id}"`);
     const element = marker.getElement();
     const group = element.querySelector<SVGGElement>(".marker-shape g.marker-content[data-icon]");

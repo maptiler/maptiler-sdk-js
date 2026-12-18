@@ -389,15 +389,15 @@ describe("setIcon / getIcon", () => {
   });
 
   it("draws the icon at the current size: 16, 12 and 8 px for l, m and s", () => {
-    for (const [size, scale] of [
-      ["l", ""],
-      ["m", " scale(0.75)"],
-      ["s", " scale(0.5)"],
+    for (const [size, transform] of [
+      ["l", /^translate\([^)]*\)$/],
+      ["m", /^translate\([^)]*\) scale\(0\.75\)$/],
+      ["s", /^translate\([^)]*\) scale\(0\.5\)$/],
     ] as const) {
       const marker = new Marker({ shape: "circle", size });
       marker.setIcon("star");
       MarkerManager.flushUpdates();
-      expect(iconGroup(marker)?.getAttribute("transform"), size).toMatch(new RegExp(`^translate\\([^)]*\\)${scale.replace(/[().]/g, "\\$&")}$`));
+      expect(iconGroup(marker)?.getAttribute("transform"), size).toMatch(transform);
     }
   });
 
