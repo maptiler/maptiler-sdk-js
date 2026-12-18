@@ -221,10 +221,10 @@ export class Marker extends MLMarker {
   private groundLineEl: HTMLDivElement | null = null;
 
   /** The last transform MapLibre wrote to a custom element. Empty until MapLibre positions the element. */
-  #mlTransform = "";
+  private mlTransform = "";
 
-  /** The SDK lift, scale and rotation transform appended to {@link #mlTransform} on a custom element. Empty at rest. */
-  #sdkTransform = "";
+  /** The SDK lift, scale and rotation transform appended to {@link mlTransform} on a custom element. Empty at rest. */
+  private sdkTransform = "";
 
   //#endregion
 
@@ -305,8 +305,8 @@ export class Marker extends MLMarker {
     this.options = options;
     // before anything can position the element. The initial values were recorded in the dataset before `super()`
     if (options.element) {
-      this.#hookMapLibreUpdate();
-      this.#syncCustomTransform();
+      this.hookMapLibreUpdate();
+      this.syncCustomTransform();
     }
     this.uiStates = { ...options.states };
     this.transitions = { ...options.transitions };
@@ -326,7 +326,7 @@ export class Marker extends MLMarker {
    * positioning transform after each update. `_update` is an instance arrow function, and every MapLibre path
    * (setters, drag, map `move` listeners) reads `this._update` when it calls it, so replacing it covers them all.
    */
-  #hookMapLibreUpdate(): void {
+  private hookMapLibreUpdate(): void {
     const self = this as unknown as { _update?: (e?: unknown) => void };
     const mlUpdate = self._update;
     if (typeof mlUpdate !== "function") {
@@ -339,34 +339,34 @@ export class Marker extends MLMarker {
       el.style.transform = "";
       mlUpdate(e);
       // MapLibre does not write when the marker is not on a map
-      if (el.style.transform) this.#mlTransform = el.style.transform;
-      this.#writeTransform();
+      if (el.style.transform) this.mlTransform = el.style.transform;
+      this.writeTransform();
     };
   }
 
   /** Reads the SDK transform of a custom element from its dataset, and writes it. No-op for a built-in marker. */
-  #syncCustomTransform(): void {
+  private syncCustomTransform(): void {
     if (!this.options.element) return;
-    this.#sdkTransform = getCustomElementTransform(this[MarkerElementSymbol]);
-    this.#writeTransform();
+    this.sdkTransform = getCustomElementTransform(this[MarkerElementSymbol]);
+    this.writeTransform();
   }
 
   /** Writes MapLibre's transform followed by the SDK transform to a custom element. Writes nothing until MapLibre has positioned the element. */
-  #writeTransform(): void {
-    if (!this.#mlTransform) return;
-    this[MarkerElementSymbol].style.transform = this.#sdkTransform ? `${this.#mlTransform} ${this.#sdkTransform}` : this.#mlTransform;
+  private writeTransform(): void {
+    if (!this.mlTransform) return;
+    this[MarkerElementSymbol].style.transform = this.sdkTransform ? `${this.mlTransform} ${this.sdkTransform}` : this.mlTransform;
   }
 
   /** Applies a batch of updates to the marker element, then syncs the custom element transform. */
-  #updateElement(updates: PendingMarkerUpdates, styleId: string | undefined): void {
+  private updateElement(updates: PendingMarkerUpdates, styleId: string | undefined): void {
     updateMarkerElement(this[MarkerElementSymbol], updates, styleId);
-    this.#syncCustomTransform();
+    this.syncCustomTransform();
   }
 
   /** Sets the lifecycle lift on the marker element, then syncs the custom element transform. */
-  #applyLift(liftPx: number): void {
+  private applyLift(liftPx: number): void {
     applyLifecycleLift(this[MarkerElementSymbol], liftPx);
-    this.#syncCustomTransform();
+    this.syncCustomTransform();
   }
 
   //#endregion
@@ -469,7 +469,7 @@ export class Marker extends MLMarker {
     const maskedKeys = [...(this.minimizedApplied ? this.minimizedKeys : []), ...this.appliedUIStateKeys];
     const pending: PendingMarkerUpdates = maskedKeys.length > 0 ? omit(raw, maskedKeys) : raw;
     if (Object.keys(pending).length === 0) return;
-    this.#updateElement(pending, this.getCurrentStyleId());
+    this.updateElement(pending, this.getCurrentStyleId());
   }
 
   /** Returns the style id of the map this marker is on, or `undefined` when detached. */
@@ -668,7 +668,7 @@ export class Marker extends MLMarker {
       const overrides = this.minimizedOverrides();
       this.minimizedKeys = Object.keys(overrides) as (keyof PendingMarkerUpdates)[];
       if (this.options.element) applyMinimizedDot(this.options.element, this.options.anchor ?? DEFAULT_ANCHOR, true);
-      if (this.minimizedKeys.length > 0) this.#updateElement(overrides, styleId);
+      if (this.minimizedKeys.length > 0) this.updateElement(overrides, styleId);
       if (this.managesOffset) {
         const { shape, size } = this.effectiveShapeAndSize(true);
         // writeOffset, not super.setOffset
@@ -680,7 +680,7 @@ export class Marker extends MLMarker {
     const restore = this.restoreUpdates(this.minimizedKeys);
     this.minimizedKeys = [];
     if (this.options.element) applyMinimizedDot(this.options.element, this.options.anchor ?? DEFAULT_ANCHOR, false);
-    if (Object.keys(restore).length > 0) this.#updateElement(restore, styleId);
+    if (Object.keys(restore).length > 0) this.updateElement(restore, styleId);
     if (this.managesOffset) {
       this.writeOffset(getShapeAnchorOffset(this.props.shape ?? DEFAULT_SHAPE, this.props.size ?? DEFAULT_SIZE));
     }
@@ -966,9 +966,9 @@ export class Marker extends MLMarker {
   //#region Rotation
 
   /**
-   * Rotates the marker's inner shell element in degrees, via the CSS
-   * `scale(x, y) rotate(deg)` transform on the inner wrapper — independent
-   * of MapLibre's own rotation on the outer container.
+   * Rotates the marker in degrees, independent of MapLibre's own rotation.
+   * A built-in marker rotates its inner wrapper. A custom element gets the
+   * rotation after MapLibre's positioning transform.
    * @param rotation - Clockwise rotation in degrees.
    */
   override setRotation(rotation: number): this {
@@ -979,7 +979,7 @@ export class Marker extends MLMarker {
   }
 
   /**
-   * Returns the current inner-shell rotation in degrees.
+   * Returns the current marker rotation in degrees, set by {@link setRotation}.
    * @returns Rotation in degrees; `0` if never set.
    */
   override getRotation(): number {
@@ -1079,7 +1079,7 @@ export class Marker extends MLMarker {
 
     const batch = { ...restore, ...flattened } as PendingMarkerUpdates;
     if (Object.keys(batch).length === 0) return;
-    this.#updateElement(batch, this.getCurrentStyleId());
+    this.updateElement(batch, this.getCurrentStyleId());
   }
 
   /**
@@ -1183,7 +1183,7 @@ export class Marker extends MLMarker {
         this.clearEnterMask();
         this.setProp("opacity", v.opacity);
         this.setProp("scale", v.scale);
-        this.#applyLift(v.lift);
+        this.applyLift(v.lift);
       },
       onStart: () => this.fire(`${phase}animationstart`, { preset }),
       onEnd: (finalValue) => {
@@ -1192,7 +1192,7 @@ export class Marker extends MLMarker {
         this.activeTransitions.delete("scale");
         this.setProp("opacity", finalValue.opacity);
         this.setProp("scale", finalValue.scale);
-        this.#applyLift(finalValue.lift);
+        this.applyLift(finalValue.lift);
         this.fire(`${phase}animationend`, { preset });
         onComplete?.();
       },
@@ -1324,7 +1324,7 @@ export class Marker extends MLMarker {
           this.setRotation(baseRotation + value);
           break;
         case "lift":
-          this.#applyLift(value);
+          this.applyLift(value);
           break;
       }
     };

@@ -358,10 +358,12 @@ export type MarkerContentTypeTemplate = {
 export type MarkerContentTypeElement = {
   /**
    * An HTML or SVG element to use as marker content. It is the marker's root
-   * element (`getElement()` returns it), positioned by MapLibre. Rotation,
-   * scale and lift are set as the CSS custom properties `--marker-rotation`,
-   * `--marker-scale-x`, `--marker-scale-y` and `--marker-lift`, for the
-   * element's own styles to apply.
+   * element (`getElement()` returns it), positioned by MapLibre. The SDK
+   * applies rotation, scale and lift to it after MapLibre's positioning
+   * transform. They are also set as the read-only CSS custom properties
+   * `--marker-rotation`, `--marker-scale-x`, `--marker-scale-y` and
+   * `--marker-lift`. Do not apply them to a `transform` too, or the effect
+   * occurs twice.
    */
   element: HTMLElement | SVGElement;
   icon?: never;
