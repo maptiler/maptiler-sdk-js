@@ -169,10 +169,11 @@ export function createMarkerElement(options: MapTilerMarkerOptions): HTMLDivElem
 /**
  * Prepares a user-supplied element to be a marker. The element is handed to
  * MapLibre as is, so `getElement()` returns it. MapLibre writes its positioning
- * transform to the element on every update, so the SDK does not write a
- * transform to it: rotation, scale and lift are set as CSS custom properties
- * (see {@link applyTransform}) for the element's own styles to consume, e.g.
- * on a child element.
+ * transform to the element on every update. The `Marker` appends the SDK
+ * rotation, scale and lift to that transform (see {@link getCustomElementTransform}),
+ * so this function does not write a transform. It records the initial values
+ * in the dataset, and sets them as read-only CSS custom properties
+ * (see {@link applyTransform}) for the element's own styles.
  * @param element - The user-supplied custom element.
  * @param options - Resolved marker options.
  * @returns The element, ready to be handed to MapLibre.
@@ -789,25 +790,51 @@ function buildPath(d: string): SVGPathElement {
 
 //#region applyTransform
 
+/** Reads `data-scaleX/scaleY/rotation/lift`, with the at-rest values as defaults. */
+function readTransformData(element: HTMLElement | SVGElement) {
+  return {
+    sx: element.dataset.scaleX ?? "1",
+    sy: element.dataset.scaleY ?? "1",
+    rot: element.dataset.rotation ?? "0",
+    lift: element.dataset.lift ?? "0",
+  };
+}
+
+/** Composes the transform values into one CSS `transform`. `translateY` first (outermost) keeps lift a fixed px offset unaffected by scale. */
+function composeTransform({ sx, sy, rot, lift }: ReturnType<typeof readTransformData>): string {
+  return `translateY(${lift}px) scale(${sx}, ${sy}) rotate(${rot}deg)`;
+}
+
 /**
  * Sets `data-scaleX/scaleY/rotation/lift` as the CSS custom properties `--marker-scale-x`, `--marker-scale-y`,
  * `--marker-rotation` (in `deg`) and `--marker-lift` (in `px`).
  * On the inner wrapper of a built-in marker, also composes them into one CSS `transform`, so setting one never
- * clobbers the others. `translateY` first (outermost) keeps lift a fixed px offset unaffected by scale.
- * A custom element gets only the custom properties: MapLibre owns its `transform`.
+ * clobbers the others.
+ * Never writes `transform` on a custom element: MapLibre owns it, and the `Marker` appends
+ * {@link getCustomElementTransform} to MapLibre's value. On a custom element the custom properties are
+ * read-only information for the element's own styles.
  */
 function applyTransform(wrapper: HTMLElement | SVGElement): void {
-  const sx = wrapper.dataset.scaleX ?? "1";
-  const sy = wrapper.dataset.scaleY ?? "1";
-  const rot = wrapper.dataset.rotation ?? "0";
-  const lift = wrapper.dataset.lift ?? "0";
-  wrapper.style.setProperty("--marker-scale-x", sx);
-  wrapper.style.setProperty("--marker-scale-y", sy);
-  wrapper.style.setProperty("--marker-rotation", `${rot}deg`);
-  wrapper.style.setProperty("--marker-lift", `${lift}px`);
+  const data = readTransformData(wrapper);
+  wrapper.style.setProperty("--marker-scale-x", data.sx);
+  wrapper.style.setProperty("--marker-scale-y", data.sy);
+  wrapper.style.setProperty("--marker-rotation", `${data.rot}deg`);
+  wrapper.style.setProperty("--marker-lift", `${data.lift}px`);
 
   if (!wrapper.classList.contains(CUSTOM_ELEMENT_CLASSNAME)) return;
-  wrapper.style.transform = `translateY(${lift}px) scale(${sx}, ${sy}) rotate(${rot}deg)`;
+  wrapper.style.transform = composeTransform(data);
+}
+
+/**
+ * Returns the SDK transform (lift, scale, rotation) of a custom marker element, built from its dataset,
+ * for the `Marker` to append to MapLibre's positioning transform.
+ * Returns an empty string when all values are at rest (scale `1, 1`, rotation `0`, lift `0`).
+ * @param element - The custom marker element.
+ */
+export function getCustomElementTransform(element: HTMLElement | SVGElement): string {
+  const data = readTransformData(element);
+  const atRest = Number(data.sx) === 1 && Number(data.sy) === 1 && Number(data.rot) === 0 && Number(data.lift) === 0;
+  return atRest ? "" : composeTransform(data);
 }
 
 /** Sets the lifecycle-animation vertical offset in CSS px. Animation-only, bypasses {@link updateMarkerElement}'s batching. */
