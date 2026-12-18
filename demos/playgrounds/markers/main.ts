@@ -246,6 +246,8 @@ async function main() {
     scaleY: 1,
     animate: animating,
     debug: marker.getDebug(),
+    createCustomMarker,
+    removeCustomMarkers,
   };
 
   const getters = { shape: "", size: "", scale: "", innerColor: "" };
@@ -377,6 +379,41 @@ async function main() {
       marker.setScale(markerOptions.scale);
       syncStatus();
     });
+
+  // Custom element markers: each one is created with the panel's current colours, rotation and scale
+  const customMarkers: Marker[] = [];
+
+  function createCustomMarker() {
+    const element = document.createElement("div");
+    element.className = "custom-marker";
+    element.textContent = String(customMarkers.length + 1);
+
+    const customMarker = new Marker({
+      element,
+      draggable: true,
+      title: `Custom marker ${String(customMarkers.length + 1)}`,
+      outerColor: markerOptions.outerColor,
+      innerColor: markerOptions.innerColor,
+      contentColor: markerOptions.contentColor,
+      rotation: params.rotation,
+      scale: [params.scaleX, params.scaleY],
+    });
+
+    // offset each new marker a little, so they do not stack on the map centre
+    const center = map.getCenter();
+    const step = customMarkers.length * 0.004;
+    mountMarker(customMarker, [center.lng + step, center.lat - step]);
+    customMarkers.push(customMarker);
+  }
+
+  function removeCustomMarkers() {
+    for (const customMarker of customMarkers) customMarker.remove();
+    customMarkers.length = 0;
+  }
+
+  const custom = gui.addFolder("Custom element");
+  custom.add(params, "createCustomMarker").name("create custom marker");
+  custom.add(params, "removeCustomMarkers").name("remove custom markers");
 
   gui
     .add(params, "animate")

@@ -11,6 +11,25 @@
       margin: 0;
       height: 100%;
     }
+
+    /* custom element marker, drawn from the colour variables the marker sets on it */
+    .custom-marker {
+      box-sizing: border-box;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 4px solid var(--marker-outer-color);
+      background: var(--marker-inner-color);
+      color: var(--marker-content-color);
+      font: 600 14px/24px system-ui, sans-serif;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .custom-marker:focus-visible {
+      outline: 2px solid #ff00ff;
+      outline-offset: 2px;
+    }
   </style>
 </head>
 
