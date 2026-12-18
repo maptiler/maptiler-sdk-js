@@ -251,6 +251,9 @@ test("draws icons in the content colour", async ({ page }) => {
 
 //#region Custom element transforms
 
+// the fixture's custom element is a 32px box
+const ELEMENT_SIZE = 32;
+
 type ElementTransform = {
   dataset: { scaleX?: string; scaleY?: string; rotation?: string };
   variables: { scaleX: string; scaleY: string; rotation: string; lift: string };
@@ -271,7 +274,17 @@ async function readElementTransform(page: Page, id: string): Promise<ElementTran
   }, id);
 }
 
-test("keeps the custom element as the marker's root, without an SDK wrapper or transform", async ({ page }) => {
+/** Reads the on-screen size of a custom element marker: the element itself, the marker's root. */
+async function readRenderedSize(page: Page, id: string): Promise<{ width: number; height: number }> {
+  return page.evaluate((id) => {
+    const marker = (window as unknown as { __markers: Record<string, import("../../src/index").Marker> }).__markers[id];
+    if (!marker) throw new Error(`No marker "${id}"`);
+    const box = marker.getElement().getBoundingClientRect();
+    return { width: box.width, height: box.height };
+  }, id);
+}
+
+test("keeps the custom element as the marker's root, without an SDK wrapper, and appends rotation and scale to MapLibre's transform", async ({ page }) => {
   await loadFixture(page, { view: "transforms" });
 
   const result = await page.evaluate(() => {
@@ -287,9 +300,31 @@ test("keeps the custom element as the marker's root, without an SDK wrapper or t
 
   expect(result.isCustomElement, "getElement() returns the custom element").toBe(true);
   expect(result.hasWrapper, "no SDK transform wrapper").toBe(false);
-  // MapLibre owns the element's transform: the SDK adds no rotation or scale to it
-  expect(result.transform).not.toContain("rotate(45deg)");
-  expect(result.transform).not.toContain("scale(1.5");
+  // MapLibre's positioning transform comes first, the SDK's lift, scale and rotation follow it
+  expect(result.transform).toMatch(/^translate\(/);
+  expect(result.transform).toMatch(/ translateY\(0px\) scale\(1\.5, 1\.5\) rotate\(45deg\)$/);
+});
+
+test("renders custom element markers rotated and scaled, from options and from setters", async ({ page }) => {
+  await loadFixture(page, { view: "transforms" });
+
+  const rotated = ELEMENT_SIZE * Math.SQRT2;
+  const scaled = ELEMENT_SIZE * 1.5;
+  const expected: Record<string, number> = {
+    "element-plain": ELEMENT_SIZE,
+    "element-rotation-option": rotated,
+    "element-scale-option": scaled,
+    "element-rotation-and-scale-option": rotated * 1.5,
+    "element-set-rotation": rotated,
+    "element-set-scale": scaled,
+    "element-set-rotation-and-scale": rotated * 1.5,
+  };
+
+  for (const [id, size] of Object.entries(expected)) {
+    const box = await readRenderedSize(page, id);
+    expect.soft(box.width, `${id} width`).toBeCloseTo(size, 0);
+    expect.soft(box.height, `${id} height`).toBeCloseTo(size, 0);
+  }
 });
 
 test("sets rotation and scale on custom element markers as data attributes and CSS custom properties, from options and from setters", async ({ page }) => {
