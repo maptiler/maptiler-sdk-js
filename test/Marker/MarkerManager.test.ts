@@ -400,12 +400,14 @@ describe("collision detection pass", () => {
     b.setVisible(false);
     MarkerManager.flushUpdates();
     expect(onOverlap).toHaveBeenCalledTimes(1);
-    expect((onOverlap.mock.calls[0] as [{ exited: Marker[] }])[0].exited).toContain(b);
+    const [exitEvent] = onOverlap.mock.calls[0] as [{ exited: Marker[] }];
+    expect(exitEvent.exited).toContain(b);
 
     b.setVisible(true);
     MarkerManager.flushUpdates();
     expect(onOverlap).toHaveBeenCalledTimes(2);
-    expect((onOverlap.mock.calls[1] as [{ entered: Marker[] }])[0].entered).toContain(b);
+    const [enterEvent] = onOverlap.mock.calls[1] as [{ entered: Marker[] }];
+    expect(enterEvent.entered).toContain(b);
   });
 
   it("keeps a hidden marker hidden when it is removed, so it does not show when re-added", () => {

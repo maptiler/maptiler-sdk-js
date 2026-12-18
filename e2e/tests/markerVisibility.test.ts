@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import loadFixtureAndGetMapHandle from "./helpers/loadFixtureAndGetMapHandle";
+import type { Marker } from "../../src/index";
 
 type MarkerState = { isVisible: boolean; collisionState: string; display: string; opacity: string };
 
@@ -13,7 +14,7 @@ async function loadFixture(page: Page) {
 /** Reads a marker's visibility as the SDK reports it and as the browser renders it. */
 async function readState(page: Page, id: string): Promise<MarkerState> {
   return page.evaluate((id) => {
-    const marker = (window as unknown as { __markers: Record<string, import("../../src/index").Marker> }).__markers[id];
+    const marker = (window as unknown as { __markers: Record<string, Marker> }).__markers[id];
     if (!marker) throw new Error(`No marker "${id}"`);
     const style = getComputedStyle(marker.getElement());
     return { isVisible: marker.isVisible(), collisionState: marker.getCollisionDisplayState(), display: style.display, opacity: style.opacity };
@@ -23,7 +24,7 @@ async function readState(page: Page, id: string): Promise<MarkerState> {
 async function setVisible(page: Page, id: string, visible: boolean) {
   await page.evaluate(
     ([id, visible]) => {
-      (window as unknown as { __markers: Record<string, import("../../src/index").Marker> }).__markers[id].setVisible(visible);
+      (window as unknown as { __markers: Record<string, Marker> }).__markers[id].setVisible(visible);
     },
     [id, visible] as const,
   );
@@ -33,7 +34,7 @@ async function setVisible(page: Page, id: string, visible: boolean) {
 async function waitForRendered(page: Page, id: string, shown: boolean) {
   await page.waitForFunction(
     ([id, shown]) => {
-      const marker = (window as unknown as { __markers: Record<string, import("../../src/index").Marker> }).__markers[id];
+      const marker = (window as unknown as { __markers: Record<string, Marker> }).__markers[id];
       const style = getComputedStyle(marker.getElement());
       return shown ? style.display !== "none" && style.opacity === "1" : style.display === "none";
     },
