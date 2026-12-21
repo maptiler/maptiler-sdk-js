@@ -18,6 +18,7 @@ export default defineConfig({
         languageExpressions: 'public/languageExpressions.html',
         markers: 'public/markers.html',
         markerVisibility: 'public/markerVisibility.html',
+        markerVisibilityEffects: 'public/markerVisibilityEffects.html',
       },
     },
   },
