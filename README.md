@@ -1643,7 +1643,7 @@ marker.setVisible(true); // fades in
 marker.isVisible(); // true
 ```
 
-A hidden marker pauses its idle animation, and is removed without its exit animation. A marker added hidden plays its enter animation when it is first shown.
+A hidden marker pauses its idle animation, and is removed without its exit animation. A marker added hidden plays its enter animation when it is first shown. Hiding a marker closes its popup.
 
 > [!WARNING]
 > `marker.addTo(map)` is deprecated. It now delegates to `map.addMarker(marker)` and logs a one-time warning. Use `map.addMarker()` instead.
