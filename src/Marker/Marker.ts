@@ -53,6 +53,7 @@ import { MarkerManager } from "./MarkerManager";
 import type { MarkerFootprint } from "./collision-helpers";
 import { flattenUIStates } from "./marker-state-helpers";
 import { computeAltitudeProjection } from "./altitude-math";
+import { getMarkerIconPath } from "./marker-icons";
 import {
   runPropertyTransition,
   scaleTransitionCodec,
@@ -236,6 +237,11 @@ export class Marker extends MLMarker {
   /** Creates a marker from options whose variant (element or built-in SVG) is only known at runtime, e.g. a `MapTilerMarkerOptions` value. */
   constructor(options?: MapTilerMarkerElementOptions | MapTilerMarkerSVGOptions);
   constructor(options: MapTilerMarkerOptions = {}) {
+    // an unknown icon name (from untyped JS) is dropped, as `setIcon()` refuses it: the marker shows its other content
+    if (options.icon !== undefined && !getMarkerIconPath(options.icon)) {
+      logger.once().warn(`Unknown marker icon "${options.icon}": the \`icon\` option has no effect.`);
+      options = { ...options, icon: undefined };
+    }
     const sizeKey = options.size ?? DEFAULT_SIZE;
     // the automatic offset puts a built-in shape's tip on the lngLat, assuming the default `center` anchor.
     // None with an explicit offset, an explicit anchor (which then places the box, as with a MapLibre
@@ -879,12 +885,17 @@ export class Marker extends MLMarker {
    * The marker shows one content at a time: an icon replaces text content
    * (and clears {@link getContent}), an image (`url`) or template content.
    * Clearing the icon restores the shape's default content. Has no effect on
-   * a marker built from a custom `element`.
+   * a marker built from a custom `element`, or with an unknown icon name.
    * @param icon - Built-in icon name, or `undefined` to clear.
    */
   setIcon(icon: MapTilerMarkerIcon | undefined) {
     if (this.options.element) {
       logger.once().warn("`setIcon()` has no effect on a marker built from a custom `element`.");
+      return;
+    }
+    // checked before the content is cleared: an unknown name must leave the current content as it is
+    if (icon !== undefined && !getMarkerIconPath(icon)) {
+      logger.once().warn(`Unknown marker icon "${icon}": \`setIcon()\` has no effect.`);
       return;
     }
     if (icon !== undefined && this.props.content !== undefined) this.setProp("content", undefined);

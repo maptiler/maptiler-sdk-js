@@ -501,6 +501,28 @@ describe("setIcon / getIcon", () => {
     warn.mockRestore();
   });
 
+  it("an unknown icon keeps the current text content and icon", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const marker = new Marker({ shape: "circle", content: "A" });
+    marker.setIcon("bogus-unknown" as never);
+    MarkerManager.flushUpdates();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown marker icon "bogus-unknown"'));
+    expect(marker.getContent()).toBe("A");
+    expect(marker.getIcon()).toBeUndefined();
+    expect(content(marker)?.textContent).toBe("A");
+    warn.mockRestore();
+  });
+
+  it("drops an unknown icon given to the constructor, and shows the other content", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const marker = new Marker({ shape: "circle", icon: "bogus-ctor" as never, content: "A" });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown marker icon "bogus-ctor"'));
+    expect(marker.getIcon()).toBeUndefined();
+    expect(marker.getContent()).toBe("A");
+    expect(content(marker)?.textContent).toBe("A");
+    warn.mockRestore();
+  });
+
   it("has no effect on a custom element marker, and warns", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const marker = new Marker({ element: document.createElement("div") });
