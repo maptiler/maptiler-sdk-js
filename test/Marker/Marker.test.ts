@@ -530,6 +530,12 @@ describe("setIcon / getIcon", () => {
     warn.mockRestore();
   });
 
+  it("ignores an icon given to the constructor of a custom element marker", () => {
+    const marker = new Marker({ element: document.createElement("div"), icon: "star", content: "A" } as never);
+    expect(marker.getIcon()).toBeUndefined();
+    expect(marker.getContent()).toBe("A");
+  });
+
   it("has no effect on a custom element marker, and warns", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const marker = new Marker({ element: document.createElement("div") });

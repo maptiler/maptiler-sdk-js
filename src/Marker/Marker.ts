@@ -277,6 +277,8 @@ export class Marker extends MLMarker {
 
     this.managesOffset = managesOffset;
 
+    // a custom element shows no icon, as `setIcon()` refuses one
+    const icon = options.element ? undefined : options.icon;
     this.props = {
       shape: options.shape,
       size: options.size,
@@ -290,8 +292,8 @@ export class Marker extends MLMarker {
       opacity: options.opacity,
       title: options.title,
       // one content at a time: an icon is drawn in place of text content, so the text is not kept
-      content: options.icon ? undefined : options.content,
-      icon: options.icon,
+      content: icon ? undefined : options.content,
+      icon,
       htmlAttributes: options.htmlAttributes,
       rotation: options.rotation,
       debug: options.debug,
