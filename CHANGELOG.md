@@ -1,18 +1,6 @@
 # MapTiler SDK Changelog
 
 
-## 5.2.0
-
-### ✨ Features and improvements
-- Adds `config.logLevel` (`"debug"`, `"info"`, `"warn"`, `"error"` or `"silent"`) to choose which messages the SDK logs to the console, and `config.logStackTraces` to add the call stack to them. Unless set, the SDK logs warnings and errors.
-- The SDK messages share one format, which names the part of the SDK that logs them: `[MapTiler][WARN][Map][setStyle]: …`.
-- Warnings raised on every frame or restyle, and deprecation warnings, are logged only once.
-
-### ⚙️ Others
-- The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.
-- "Using N workers for experimental tile preloading" is now an info message, not logged unless `config.logLevel` is `"info"` or `"debug"`.
-
-
 ## 5.1.0
 
 ### ✨ Features and improvements
@@ -41,6 +29,9 @@
 - Adds `map.addMissingStyleImageResolver()` and `map.removeMissingStyleImageResolver()`, so several missing-image resolvers can run side by side. A resolver set with `setMissingStyleImageResolver()` is tried after them, rather than replacing them.
 - Adds cropping the image of `ImageViewer` with a cutline: a polygon on the image, in image pixels. The outside of the cutline can be hidden or have overlay.
 - `getAdaptiveColorsForStyle()` and `map.getAdaptiveColorsForCurrentStyle()` now name the style's colours by role: `primary`, `secondary`, `tertiary` and `outline`. The marker-part names `innerColor`, `outerColor`, `contentColor` and `outlineColor` are still returned but deprecated, as the default `maptiler` marker uses the colours the other way round.
+- Adds `config.logLevel` (`"debug"`, `"info"`, `"warn"`, `"error"` or `"silent"`) to choose which messages the SDK logs to the console, and `config.logStackTraces` to add the call stack to them. Unless set, the SDK logs warnings and errors.
+- The SDK messages share one format, which names the part of the SDK that logs them: `[MapTiler][WARN][Map][setStyle]: …`.
+- Warnings raised on every frame or restyle, and deprecation warnings, are logged only once.
 
 ### 🐛 Bug Fixes
 - Fixes `setLanguage()` called shortly after another language change never being applied. It waited for the map to finish reloading the labels' tiles, and then for a style event that only fires as that reload starts. It now applies straight away once the style has loaded, so `getPrimaryLanguage()` also returns the new language right after.
@@ -60,6 +51,8 @@
 - Deprecates `helpers.addPoint` in favour of `PointLayer`, `helpers.addHeatmap` in favour of `HeatmapLayer`, `helpers.addPolygon` in favour of `PolygonLayer`, and `helpers.addPolyline` in favour of `LineLayer`.
 - Bumps `maplibre-gl` to 6.16.0.
 - Bumps `@maptiler/client` to 3.4.1, which deprecates the `AI` map style variant.
+- The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.
+- "Using N workers for experimental tile preloading" is now an info message, not logged unless `config.logLevel` is `"info"` or `"debug"`.
 - Adds "create custom marker" and "remove custom markers" to the markers playground, to check the colours, rotation, scale and focus of custom element markers.
 
 ## 5.0.0
