@@ -5,6 +5,7 @@ import { ApplyAltitudeFrameSymbol, ApplyCollisionDisplayStateSymbol, CollisionFo
 import { SIZE_PX } from "../../src/Marker/marker-constants";
 import { ADAPTIVE_COLORS } from "../../src/adaptive-colors";
 import type { mat4 } from "gl-matrix";
+import { Popup } from "maplibre-gl";
 import { createMockMap, mercatorProjectionData, type MockMap } from "./mock-map";
 
 function registeredMarker(map: MockMap, options: ConstructorParameters<typeof Marker>[0] = {}) {
@@ -1361,6 +1362,40 @@ describe("visible option / setVisible / isVisible", () => {
     MarkerManager.flushUpdates();
     expect(marker.getCollisionDisplayState()).toBe("visible");
     expect(marker.getElement().classList.contains(CULLED_CLASS)).toBe(false);
+  });
+
+  it("setVisible(false) closes an open popup, and setVisible(true) does not reopen it", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    const popup = new Popup();
+    marker.setPopup(popup);
+    // the mock map cannot render a popup: stub its open state
+    let open = true;
+    vi.spyOn(popup, "isOpen").mockImplementation(() => open);
+    const remove = vi.spyOn(popup, "remove").mockImplementation(() => {
+      open = false;
+      return popup;
+    });
+    const addTo = vi.spyOn(popup, "addTo");
+
+    marker.setVisible(false);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(open).toBe(false);
+
+    marker.setVisible(true);
+    expect(addTo).not.toHaveBeenCalled();
+  });
+
+  it("setVisible(false) leaves a closed popup alone", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    const popup = new Popup();
+    marker.setPopup(popup);
+    const remove = vi.spyOn(popup, "remove");
+
+    marker.setVisible(false);
+
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it("keeps the other properties while hidden", () => {

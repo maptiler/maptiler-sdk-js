@@ -646,11 +646,20 @@ export class Marker extends MLMarker {
    * when it is shown. A marker added to the map hidden plays its `enter`
    * animation when it is first shown, and a hidden marker is removed without
    * its `exit` animation.
+   *
+   * Hiding the marker closes its popup, if open. Showing it does not reopen
+   * the popup.
    * @param visible - `true` to show the marker, `false` to hide it.
    */
   setVisible(visible: boolean): this {
     if (visible === this.visible) return this;
     this.visible = visible;
+
+    // the popup is not part of the marker element, so it would stay open with no marker under it
+    if (!visible) {
+      const popup = this.getPopup();
+      if (popup?.isOpen()) popup.remove();
+    }
 
     const map = MarkerManager.getMap(this);
     if (map) {
