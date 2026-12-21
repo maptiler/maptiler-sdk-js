@@ -12,6 +12,8 @@
 - Adds `config.logLevel` (`"debug"`, `"info"`, `"warn"`, `"error"` or `"silent"`) to choose which messages the SDK logs to the console, and `config.logStackTraces` to add the call stack to them. Unless set, the SDK logs warnings and errors.
 - The SDK messages share one format, which names the part of the SDK that logs them: `[MapTiler][WARN][Map][setStyle]: …`.
 - Warnings raised on every frame or restyle, and deprecation warnings, are logged only once.
+- Adds `marker.setIcon()` and `marker.getIcon()`, to change a marker's built-in icon after it is created. An icon replaces text, image (`url`) or template content, and text set with `setContent()` replaces the icon.
+- `marker.getStyle()` includes the marker's `icon`, and a `PointLayer` in `markers` mode takes an `icon` in `style.marker` and `style.clusterMarker`. A `label` replaces the icon.
 
 ### ⚙️ Others
 - The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.

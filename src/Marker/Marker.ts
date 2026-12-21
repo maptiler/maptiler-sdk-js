@@ -30,6 +30,7 @@ import type {
   AltitudeReference,
   SetAltitudeOptions,
   MarkerStyle,
+  MapTilerMarkerIcon,
 } from "./types";
 import { omit } from "../utils/object";
 import { v4 as uuid } from "uuid";
@@ -52,6 +53,7 @@ import { MarkerManager } from "./MarkerManager";
 import type { MarkerFootprint } from "./collision-helpers";
 import { flattenUIStates } from "./marker-state-helpers";
 import { computeAltitudeProjection } from "./altitude-math";
+import { getMarkerIconPath } from "./marker-icons";
 import {
   runPropertyTransition,
   scaleTransitionCodec,
@@ -235,6 +237,11 @@ export class Marker extends MLMarker {
   /** Creates a marker from options whose variant (element or built-in SVG) is only known at runtime, e.g. a `MapTilerMarkerOptions` value. */
   constructor(options?: MapTilerMarkerElementOptions | MapTilerMarkerSVGOptions);
   constructor(options: MapTilerMarkerOptions = {}) {
+    // an unknown icon name (from untyped JS) is dropped, as `setIcon()` refuses it: the marker shows its other content
+    if (options.icon !== undefined && !getMarkerIconPath(options.icon)) {
+      logger.once().warn(`Unknown marker icon "${options.icon}": the \`icon\` option has no effect.`);
+      options = { ...options, icon: undefined };
+    }
     const sizeKey = options.size ?? DEFAULT_SIZE;
     // the automatic offset puts a built-in shape's tip on the lngLat, assuming the default `center` anchor.
     // None with an explicit offset, an explicit anchor (which then places the box, as with a MapLibre
@@ -270,6 +277,8 @@ export class Marker extends MLMarker {
 
     this.managesOffset = managesOffset;
 
+    // a custom element shows no icon, as `setIcon()` refuses one
+    const icon = options.element ? undefined : options.icon;
     this.props = {
       shape: options.shape,
       size: options.size,
@@ -282,7 +291,9 @@ export class Marker extends MLMarker {
       outline: options.outline,
       opacity: options.opacity,
       title: options.title,
-      content: options.content,
+      // one content at a time: an icon is drawn in place of text content, so the text is not kept
+      content: icon ? undefined : options.content,
+      icon,
       htmlAttributes: options.htmlAttributes,
       rotation: options.rotation,
       debug: options.debug,
@@ -399,6 +410,8 @@ export class Marker extends MLMarker {
     const raw = this[PendingUpdatesSymbol];
     this[PendingUpdatesSymbol] = {};
     const maskedKeys = [...(this.minimizedApplied ? this.minimizedKeys : []), ...this.appliedUIStateKeys];
+    // text and icon share the content slot: masked content masks the icon too, which restoreUpdates() redraws
+    if (maskedKeys.includes("content")) maskedKeys.push("icon");
     const pending: PendingMarkerUpdates = maskedKeys.length > 0 ? omit(raw, maskedKeys) : raw;
     if (Object.keys(pending).length === 0) return;
     updateMarkerElement(this[MarkerElementSymbol], pending, this.getCurrentStyleId());
@@ -623,6 +636,8 @@ export class Marker extends MLMarker {
     const updates: Record<string, unknown> = {};
     // an undefined `innerColor` restores to the map-style default at flush time
     for (const key of keys) updates[key] = this.props[key];
+    // text and icon share the content slot: restoring the text must redraw the icon it replaced
+    if ("content" in updates && !("icon" in updates) && this.props.icon !== undefined) updates.icon = this.props.icon;
     return updates as PendingMarkerUpdates;
   }
 
@@ -846,16 +861,53 @@ export class Marker extends MLMarker {
   //#region Content
 
   /**
-   * Sets the text content displayed inside the marker body.
+   * Sets the text content displayed inside the marker body. Text replaces an
+   * icon set with {@link setIcon}, an image (`url`) or template content.
    * @param content - Label string, or `undefined` to clear.
    */
   setContent(content: MapTilerMarkerOptions["content"]) {
+    // text and icon share the content slot: new text clears the icon
+    if (content && this.props.icon !== undefined) this.setProp("icon", undefined);
     this.setProp("content", content);
   }
 
   /** Returns the current content string. */
   getContent() {
     return this.props.content;
+  }
+
+  //#endregion
+
+  //#region Icon
+
+  /**
+   * Sets the built-in icon displayed inside the marker body, drawn in the
+   * content colour and sized to the marker (16 / 12 / 8 px for `l` / `m` /
+   * `s`; `xs` shows no content).
+   *
+   * The marker shows one content at a time: an icon replaces text content
+   * (and clears {@link getContent}), an image (`url`) or template content.
+   * Clearing the icon restores the shape's default content. Has no effect on
+   * a marker built from a custom `element`, or with an unknown icon name.
+   * @param icon - Built-in icon name, or `undefined` to clear.
+   */
+  setIcon(icon: MapTilerMarkerIcon | undefined) {
+    if (this.options.element) {
+      logger.once().warn("`setIcon()` has no effect on a marker built from a custom `element`.");
+      return;
+    }
+    // checked before the content is cleared: an unknown name must leave the current content as it is
+    if (icon !== undefined && !getMarkerIconPath(icon)) {
+      logger.once().warn(`Unknown marker icon "${icon}": \`setIcon()\` has no effect.`);
+      return;
+    }
+    if (icon !== undefined && this.props.content !== undefined) this.setProp("content", undefined);
+    this.setProp("icon", icon);
+  }
+
+  /** Returns the current built-in icon, or `undefined` if none is set. */
+  getIcon() {
+    return this.props.icon;
   }
 
   //#endregion
@@ -939,6 +991,7 @@ export class Marker extends MLMarker {
       shadow: this.getShadow(),
       opacity: this.props.opacity,
       content: this.getContent(),
+      icon: this.getIcon(),
     };
   }
 

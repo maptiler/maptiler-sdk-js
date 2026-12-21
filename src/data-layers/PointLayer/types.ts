@@ -88,7 +88,7 @@ export type PointLayerCirclesOptions = DataLayerConstructorOptions<PointLayerCir
  * MapTiler marker image, so markers and their labels are depth-sorted together.
  */
 export type PointLayerMarkersStyle = {
-  /** Look of every marker. Unset colours adapt to the map style, as on DOM markers. `content` is replaced by `label` when set. */
+  /** Look of every marker. Unset colours adapt to the map style, as on DOM markers. `content` and `icon` are replaced by `label` when set. */
   marker?: MarkerStyle;
   /**
    * Text drawn inside each marker: a property name, or an expression that

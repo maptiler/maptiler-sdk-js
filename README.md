@@ -1678,7 +1678,18 @@ new Marker({ url: "https://example.com/icon.svg" });
 new Marker({ element: myElement });
 ```
 
-With `element`, the shape and size options do not apply. The colour and shadow options are set on the element as CSS custom properties, so its own styles can use them.
+A marker shows one content at a time. Change the icon with `setIcon()`: it replaces text, an image or template content, and `setContent()` replaces the icon. Clearing the icon brings back the shape's default content:
+
+```ts
+marker.setIcon("star");
+marker.getIcon(); // "star"
+marker.setContent("A1"); // the text replaces the icon
+marker.setIcon(undefined); // clears the icon
+```
+
+The icon is drawn in the `contentColor`, at 16, 12 and 8 px for the `l`, `m` and `s` sizes. `xs` markers show no content.
+
+With `element`, the shape and size options and `setIcon()` do not apply. The colour and shadow options are set on the element as CSS custom properties, so its own styles can use them.
 
 #### Collisions
 
@@ -1992,6 +2003,8 @@ const quakes = new PointLayer({
   },
 });
 ```
+
+`marker` and `clusterMarker` take a marker's visual options, as `Marker.getStyle()` returns them: `shape`, `size`, the colours, `outline`, `shadow`, `opacity`, and `content` or `icon`. A `label` replaces the marker's `content` or `icon`.
 
 Each distinct label is drawn as its own image, so labels should have a modest number of distinct values. Marker interaction states, transitions and animations are not available in markers mode.
 

@@ -59,6 +59,7 @@ export function resolveMarkersStyle(style: PointLayerMarkersStyle, styleId: stri
   // as on DOM markers: the marker's own colours at `xs`, under any minimized overrides — and no content, which a dot can't show
   const minimized: MarkerStyle = { ...marker, size: DEFAULT_MINIMIZED_SIZE, ...style.minimized };
   delete minimized.content;
+  delete minimized.icon;
 
   return {
     ...style,
@@ -277,8 +278,8 @@ export class MarkerImages {
 
   private draw(label: string): { image: ImageData; pixelRatio: number } {
     // colours are already resolved, so no style id is needed here
-    // a label replaces the marker's own content
-    const { canvas, pixelRatio } = drawMarkerCanvas(label ? { ...this.style, content: label } : this.style);
+    // a label replaces the marker's own content, icon included
+    const { canvas, pixelRatio } = drawMarkerCanvas(label ? { ...this.style, icon: undefined, content: label } : this.style);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("2d context unavailable");
     return { image: ctx.getImageData(0, 0, canvas.width, canvas.height), pixelRatio };
