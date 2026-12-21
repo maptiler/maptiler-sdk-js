@@ -482,6 +482,36 @@ describe("setIcon / getIcon", () => {
     expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
     expect(marker.getElement().querySelector("svg.marker-shape text.marker-content")).toBeNull();
   });
+
+  it("an icon set while a hover state shows text content waits until the state ends", () => {
+    const marker = new Marker({ shape: "circle" });
+    marker.setUIState("hover", { content: "AB" });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(content(marker)?.textContent).toBe("AB");
+    expect(iconGroup(marker)).toBeNull();
+
+    wrapper.dispatchEvent(new Event("pointerleave"));
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("a size change while a hover state shows text content keeps the text", () => {
+    const marker = new Marker({ shape: "circle", size: "l", icon: "cafe" });
+    marker.setUIState("hover", { content: "AB" });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    marker.setSize("m");
+    MarkerManager.flushUpdates();
+    expect(content(marker)?.textContent).toBe("AB");
+    expect(iconGroup(marker)).toBeNull();
+
+    wrapper.dispatchEvent(new Event("pointerleave"));
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+  });
 });
 
 describe("setPriority / getPriority", () => {

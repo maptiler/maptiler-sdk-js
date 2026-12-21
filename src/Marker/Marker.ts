@@ -401,6 +401,8 @@ export class Marker extends MLMarker {
     const raw = this[PendingUpdatesSymbol];
     this[PendingUpdatesSymbol] = {};
     const maskedKeys = [...(this.minimizedApplied ? this.minimizedKeys : []), ...this.appliedUIStateKeys];
+    // text and icon share the content slot: masked content masks the icon too, which restoreUpdates() redraws
+    if (maskedKeys.includes("content")) maskedKeys.push("icon");
     const pending: PendingMarkerUpdates = maskedKeys.length > 0 ? omit(raw, maskedKeys) : raw;
     if (Object.keys(pending).length === 0) return;
     updateMarkerElement(this[MarkerElementSymbol], pending, this.getCurrentStyleId());
