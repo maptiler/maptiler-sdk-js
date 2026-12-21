@@ -1070,6 +1070,55 @@ describe("setGroundLine", () => {
     marker.setGroundLine(false);
     expect(MarkerManager.getGroundLineContainer(map).children.length).toBe(0);
   });
+
+  const identity: mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] as unknown as mat4;
+
+  it("removes the ground line when the marker is hidden with setVisible(false), and restores it when shown", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    marker.setGroundLine(true);
+    marker.setAltitude(10);
+    marker[ApplyAltitudeFrameSymbol](mercatorProjectionData(identity), map);
+    const container = MarkerManager.getGroundLineContainer(map);
+    expect(container.children.length).toBe(1);
+
+    marker.setVisible(false);
+    MarkerManager.flushUpdates();
+    expect(container.children.length).toBe(0);
+
+    // the altitude frame keeps running while hidden, and must not bring the line back
+    marker[ApplyAltitudeFrameSymbol](mercatorProjectionData(identity), map);
+    expect(container.children.length).toBe(0);
+
+    marker.setVisible(true);
+    MarkerManager.flushUpdates();
+    expect(container.children.length).toBe(1);
+  });
+
+  it("creates no ground line for a marker created with visible: false", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map, { visible: false });
+    marker.setGroundLine(true);
+    marker.setAltitude(10);
+    marker[ApplyAltitudeFrameSymbol](mercatorProjectionData(identity), map);
+
+    expect(MarkerManager.getGroundLineContainer(map).children.length).toBe(0);
+  });
+
+  it("removes the ground line while a collision hides the marker", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    marker.setGroundLine(true);
+    marker.setAltitude(10);
+    marker[ApplyAltitudeFrameSymbol](mercatorProjectionData(identity), map);
+    const container = MarkerManager.getGroundLineContainer(map);
+
+    marker[ApplyCollisionDisplayStateSymbol]("hidden");
+    expect(container.children.length).toBe(0);
+
+    marker[ApplyCollisionDisplayStateSymbol]("minimized");
+    expect(container.children.length).toBe(1);
+  });
 });
 
 //#endregion

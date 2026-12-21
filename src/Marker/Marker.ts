@@ -529,6 +529,8 @@ export class Marker extends MLMarker {
     if (state === this.collisionDisplayState) return;
     const previous = this.collisionDisplayState;
     this.collisionDisplayState = state;
+    // the ground line lives outside the marker element, so it does not fade or cull with it
+    this.updateGroundLineElement();
 
     if (this.minimizeSwapTimer !== null) {
       clearTimeout(this.minimizeSwapTimer);
@@ -1538,12 +1540,12 @@ export class Marker extends MLMarker {
   }
 
   /**
-   * Creates/updates/removes the ground-line element. Geometry (position/width/rotation) comes from {@link altitudeDelta}/{@link groundLineOrigin}. Lives in a shared container at the map level ({@link MarkerManager.getGroundLineContainer}), not nested in this marker's own element — otherwise a long line would inherit its marker's camera-depth z-index and could paint over another marker's icon.
+   * Creates/updates/removes the ground-line element. Removed while the marker is hidden (by {@link setVisible} or a collision). Geometry (position/width/rotation) comes from {@link altitudeDelta}/{@link groundLineOrigin}. Lives in a shared container at the map level ({@link MarkerManager.getGroundLineContainer}), not nested in this marker's own element — otherwise a long line would inherit its marker's camera-depth z-index and could paint over another marker's icon.
    */
   private updateGroundLineElement(): void {
     if (!this.groundLineEnabled) return;
 
-    if (!this.altitudeDelta || !this.groundLineOrigin || this.altitudeHidden) {
+    if (!this.altitudeDelta || !this.groundLineOrigin || this.altitudeHidden || this.collisionDisplayState === "hidden") {
       this.groundLineEl?.remove();
       this.groundLineEl = null;
       return;
