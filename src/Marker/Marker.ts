@@ -718,8 +718,6 @@ export class Marker extends MLMarker {
   setSize(size: MapTilerMarkerOptions["size"]) {
     this.setProp("size", size);
     this.applyShapeAnchorOffset();
-    // a marker built at `xs` has no shape SVG yet: the new one needs the icon drawn into it
-    if (this.props.icon !== undefined) this.setProp("icon", this.props.icon);
   }
 
   /** Returns the current size, or `undefined` if never explicitly set. */

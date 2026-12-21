@@ -451,6 +451,46 @@ describe("setIcon / getIcon", () => {
     expect(iconGroup(marker)?.dataset.icon).toBe("star");
   });
 
+  it("shows the icon of a marker built at xs when a hover state grows it", () => {
+    const marker = new Marker({ shape: "circle", size: "xs", icon: "cafe", states: { hover: { size: "m" } } });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+    expect(iconGroup(marker)?.getAttribute("transform")).toMatch(/scale\(0\.75\)$/);
+  });
+
+  it("shows the text of a marker built at xs when a hover state grows it", () => {
+    const marker = new Marker({ shape: "circle", size: "xs", content: "AB", states: { hover: { size: "l" } } });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    expect(content(marker)?.textContent).toBe("AB");
+  });
+
+  it("shows the last content set at xs once a marker built at xs grows", () => {
+    const marker = new Marker({ shape: "circle", size: "xs", icon: "cafe" });
+    marker.setContent("AB");
+    MarkerManager.flushUpdates();
+    marker.setSize("l");
+    MarkerManager.flushUpdates();
+    expect(content(marker)?.textContent).toBe("AB");
+    expect(iconGroup(marker)).toBeNull();
+  });
+
+  it("builds no shape svg for a marker built at xs until it grows, then keeps it", () => {
+    const marker = new Marker({ shape: "circle", size: "xs", icon: "cafe" });
+    const shapeSvg = () => marker.getElement().querySelector<SVGSVGElement>("svg.marker-shape");
+    expect(shapeSvg()).toBeNull();
+
+    marker.setSize("m");
+    MarkerManager.flushUpdates();
+    marker.setSize("xs");
+    MarkerManager.flushUpdates();
+    expect(shapeSvg()?.style.display).toBe("none");
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+  });
+
   it("warns and keeps the default content for an unknown icon", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const marker = new Marker({ shape: "maptiler" });
