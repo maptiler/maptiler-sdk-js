@@ -989,6 +989,7 @@ export class Marker extends MLMarker {
       shadow: this.getShadow(),
       opacity: this.props.opacity,
       content: this.getContent(),
+      icon: this.getIcon(),
     };
   }
 

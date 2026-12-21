@@ -683,6 +683,16 @@ describe("getStyle", () => {
 
     expect(marker.getStyle()).toMatchObject({ shape: "square", size: "s", outerColor: "green", content: "42" });
   });
+
+  it("returns the icon, which a marker built from the style shows too", () => {
+    const marker = new Marker({ shape: "circle" });
+    marker.setIcon("star");
+
+    const style = marker.getStyle();
+    expect(style.icon).toBe("star");
+    expect(style.content).toBeUndefined();
+    expect(new Marker(style).getIcon()).toBe("star");
+  });
 });
 
 //#endregion

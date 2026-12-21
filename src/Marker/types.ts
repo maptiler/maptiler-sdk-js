@@ -322,8 +322,8 @@ export type MarkerTransitionEventData = {
  * sized to the marker (16 / 12 / 8 px for `l` / `m` / `s`; `xs` shows no content).
  */
 export type MarkerContentTypeIcon = {
-  /** Name of a built-in icon. */
-  icon: MapTilerMarkerIcon;
+  /** Name of a built-in icon. Optional, so a {@link MarkerStyle} (whose `icon` may be unset) can be spread into marker options. */
+  icon?: MapTilerMarkerIcon;
   url?: never;
   template?: never;
   templateParams?: never;
@@ -520,7 +520,10 @@ export type MapTilerMarkerOptions = MapTilerMarkerBaseOptions & MarkerContent;
 export type MarkerStyle = Pick<
   MapTilerMarkerBaseOptions,
   "shape" | "size" | "outerColor" | "innerColor" | "contentColor" | "outline" | "outlineColor" | "shadow" | "opacity" | "content"
->;
+> & {
+  /** Built-in icon shown as the marker content, in place of `content`. */
+  icon?: MapTilerMarkerIcon;
+};
 
 /**
  * Batch of property updates waiting to be flushed to the DOM.

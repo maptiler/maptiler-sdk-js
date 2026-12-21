@@ -2004,6 +2004,8 @@ const quakes = new PointLayer({
 });
 ```
 
+`marker` and `clusterMarker` take a marker's visual options, as `Marker.getStyle()` returns them: `shape`, `size`, the colours, `outline`, `shadow`, `opacity`, and `content` or `icon`. A `label` replaces the marker's `content` or `icon`.
+
 Each distinct label is drawn as its own image, so labels should have a modest number of distinct values. Marker interaction states, transitions and animations are not available in markers mode.
 
 #### Collisions
