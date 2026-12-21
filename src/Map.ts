@@ -67,7 +67,9 @@ import { logSDKVersion } from "./utils/logSDKVersion";
 import { setDefaultWorkerUrl } from "./utils/defaultWorkerUrl";
 import { MapTilerMarkerOptions, Marker, MarkerCollisionOptions, RemoveMarkerOptions, setWorkerCount } from ".";
 import { MarkerManager } from "./Marker/MarkerManager";
-import { moveLayerWithSublayers, prepareDataLayersForStyleChange, resolveBeforeId } from "./data-layers/registry";
+import { getAllSublayerIds, moveLayerWithSublayers, prepareDataLayersForStyleChange, resolveBeforeId } from "./data-layers/registry";
+import { buildLegend, getLayerQueryErrors, isLayerCategory, LAYER_CATEGORIES, layerTypeHasProperty, matchesLayerQuery, toLayerQuery } from "./style-layers";
+import type { LayerCategory, LayerQuery, LegendEntry, StyleLayerInfo } from "./style-layers";
 import { DataLayer } from "./data-layers/DataLayer";
 import { EXPERIMENTAL_TILE_PRELOADING_VERSION } from "./tile-preloading/version";
 import { Logger } from "./utils/Logger";
@@ -1830,9 +1832,38 @@ export class Map extends MapMLGL {
    * map.setPaintProperty('my-layer', 'fill-color', '#faafee');
    * ```
    */
-  setPaintProperty<K extends keyof AllPaintProperties>(layerId: string, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this {
-    this.minimap?.setPaintProperty(layerId, name, value, options);
-    return super.setPaintProperty(layerId, name, value, options);
+  setPaintProperty<K extends keyof AllPaintProperties>(layerId: string, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this;
+  /**
+   * Sets the value of a paint property in all the style layers that match a query.
+   * The layers whose type does not have the property (e.g. `"line"` layers for `"fill-color"`) are skipped.
+   * See {@link getStyleLayers} for the layers that can match.
+   *
+   * @param query - The layers to set the paint property in, see {@link LayerQuery}.
+   * @param name - The name of the paint property to set.
+   * @param value - The value of the paint property to set.
+   * @param options - Options object.
+   * @returns `this`
+   * @example
+   * ```ts
+   * map.setPaintProperty({ categories: ["water"] }, "fill-color", "#0b3d91");
+   * ```
+   */
+  setPaintProperty<K extends keyof AllPaintProperties>(query: LayerQuery, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this;
+  /**
+   * Sets the value of a paint property in one layer by id, or in all the style layers that match a query.
+   * See the other overloads.
+   */
+  setPaintProperty<K extends keyof AllPaintProperties>(target: string | LayerQuery, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this;
+  setPaintProperty<K extends keyof AllPaintProperties>(target: string | LayerQuery, name: K, value: AllPaintProperties[K], options?: StyleSetterOptions): this {
+    if (typeof target !== "string") {
+      for (const layer of this.queryStyleLayers(target, "setPaintProperty")) {
+        if (layerTypeHasProperty(layer.type, "paint", name)) this.setPaintProperty(layer.id, name, value, options);
+      }
+      return this;
+    }
+
+    this.minimap?.setPaintProperty(target, name, value, options);
+    return super.setPaintProperty(target, name, value, options);
   }
 
   /**
@@ -1848,9 +1879,169 @@ export class Map extends MapMLGL {
    * @param options - Options object.
    * @returns `this`
    */
-  setLayoutProperty<K extends keyof AllLayoutProperties>(layerId: string, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this {
-    this.minimap?.setLayoutProperty(layerId, name, value, options);
-    return super.setLayoutProperty(layerId, name, value, options);
+  setLayoutProperty<K extends keyof AllLayoutProperties>(layerId: string, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this;
+  /**
+   * Sets the value of a layout property in all the style layers that match a query.
+   * The layers whose type does not have the property (e.g. `"fill"` layers for `"line-cap"`) are skipped.
+   * See {@link getStyleLayers} for the layers that can match.
+   *
+   * @param query - The layers to set the layout property in, see {@link LayerQuery}.
+   * @param name - The name of the layout property to set.
+   * @param value - The value of the layout property to set.
+   * @param options - Options object.
+   * @returns `this`
+   * @example
+   * ```ts
+   * map.setLayoutProperty({ categories: ["places"], types: ["symbol"] }, "text-size", 16);
+   * ```
+   */
+  setLayoutProperty<K extends keyof AllLayoutProperties>(query: LayerQuery, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this;
+  /**
+   * Sets the value of a layout property in one layer by id, or in all the style layers that match a query.
+   * See the other overloads.
+   */
+  setLayoutProperty<K extends keyof AllLayoutProperties>(target: string | LayerQuery, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this;
+  setLayoutProperty<K extends keyof AllLayoutProperties>(target: string | LayerQuery, name: K, value: AllLayoutProperties[K], options?: StyleSetterOptions): this {
+    if (typeof target !== "string") {
+      for (const layer of this.queryStyleLayers(target, "setLayoutProperty")) {
+        if (layerTypeHasProperty(layer.type, "layout", name)) this.setLayoutProperty(layer.id, name, value, options);
+      }
+      return this;
+    }
+
+    this.minimap?.setLayoutProperty(target, name, value, options);
+    return super.setLayoutProperty(target, name, value, options);
+  }
+
+  /**
+   * Returns the layers of the map style, in drawing order, that match `query` (all the layers when not set).
+   * They include the layers of the MapTiler style, and the layers added with `addLayer()`,
+   * but not the layers drawn by data layers (e.g. `PointLayer`), which are managed with the data layer.
+   *
+   * Each call returns a new snapshot, which does not change with the map.
+   *
+   * A query with an unknown criterion or category matches no layer, and logs a warning.
+   *
+   * @param query - The layers to return, see {@link LayerQuery}.
+   * @returns The layers, or an empty array if the map has no style yet.
+   * @example
+   * ```ts
+   * // the ids of all the layers that draw roads
+   * const roadLayerIds = map.getStyleLayers({ categories: ["roads"] }).map((layer) => layer.id);
+   * ```
+   */
+  getStyleLayers(query?: LayerQuery): StyleLayerInfo[] {
+    return this.queryStyleLayers(query, "getStyleLayers");
+  }
+
+  /**
+   * The style layers that match `target`, see {@link getStyleLayers}.
+   * A target with an unknown criterion or category matches no layer, and logs a warning in the scope of `caller`.
+   */
+  private queryStyleLayers(target: LayerQuery | LayerCategory | undefined, caller: string): StyleLayerInfo[] {
+    if (target !== undefined) {
+      const errors = getLayerQueryErrors(target);
+      if (errors.length > 0) {
+        logger.scope(caller).warn(`${errors.join(" ")} No layer matches.`);
+        return [];
+      }
+    }
+
+    // `style` is not set until the map has a style
+    if ((this.style as typeof this.style | undefined) === undefined) return [];
+
+    const query = target === undefined ? undefined : toLayerQuery(target);
+
+    const sublayerIds = getAllSublayerIds(this);
+    const layers: StyleLayerInfo[] = [];
+
+    for (const id of this.getLayersOrder()) {
+      if (sublayerIds.has(id)) continue;
+
+      const layer = this.getLayer(id);
+      if (!layer) continue;
+
+      // `isHidden()` with no zoom ignores the zoom range, and evaluates a `visibility` that is a global state expression
+      const info: StyleLayerInfo = { id, type: layer.type, visible: !layer.isHidden() };
+      // the style layer types say these are always set, but they aren't
+      if (typeof (layer.source as string | undefined) === "string") info.source = layer.source;
+      if (typeof (layer.sourceLayer as string | undefined) === "string") info.sourceLayer = layer.sourceLayer;
+      if (typeof (layer.minzoom as number | undefined) === "number") info.minzoom = layer.minzoom;
+      if (typeof (layer.maxzoom as number | undefined) === "number") info.maxzoom = layer.maxzoom;
+
+      if (!query || matchesLayerQuery(info, query)) layers.push(info);
+    }
+
+    return layers;
+  }
+
+  /**
+   * Shows or hides the style layers that match a query, or all the layers of a category.
+   * See {@link getStyleLayers} for the layers that can match.
+   * The visibility is part of the style, so it is reset when the style changes.
+   * It replaces a `visibility` that is a global state expression.
+   *
+   * @param visible - `true` to show the layers, `false` to hide them.
+   * @param target - The layers, see {@link LayerQuery}, or a {@link LayerCategory}.
+   * @returns `this`
+   * @example
+   * ```ts
+   * map.setVisibility(false, "poi");
+   * map.setVisibility(true, { categories: ["roads"], types: ["symbol"] });
+   * ```
+   */
+  setVisibility(visible: boolean, target: LayerQuery | LayerCategory): this {
+    for (const layer of this.queryStyleLayers(target, "setVisibility")) {
+      this.setLayoutProperty(layer.id, "visibility", visible ? "visible" : "none");
+    }
+    return this;
+  }
+
+  /**
+   * Toggles the style layers that match a query, or all the layers of a category:
+   * hides them all if at least one is visible, else shows them all.
+   * See {@link getStyleLayers} for the layers that can match.
+   * The visibility is part of the style, so it is reset when the style changes.
+   * It replaces a `visibility` that is a global state expression.
+   *
+   * @param target - The layers, see {@link LayerQuery}, or a {@link LayerCategory}.
+   * @returns `this`
+   * @example
+   * ```ts
+   * map.toggleVisibility("buildings");
+   * ```
+   */
+  toggleVisibility(target: LayerQuery | LayerCategory): this {
+    const layers = this.queryStyleLayers(target, "toggleVisibility");
+    const visible = !layers.some((layer) => layer.visible);
+
+    for (const layer of layers) {
+      this.setLayoutProperty(layer.id, "visibility", visible ? "visible" : "none");
+    }
+    return this;
+  }
+
+  /**
+   * Returns the legend of the map style: an entry for each layer category in the style,
+   * with the ids of its layers, whether it is visible and a color that represents it.
+   * The categories with no layer in the style are skipped, and so are the unknown categories, with a warning.
+   *
+   * @param categories - The categories to include, in the order of the entries. Default: all the categories, see {@link LAYER_CATEGORIES}.
+   * @returns The entries of the legend.
+   * @example
+   * ```ts
+   * for (const { category, name, color, visible } of map.getLegend()) {
+   *   // build a legend item, e.g. with a swatch of `color` that calls `map.toggleVisibility(category)` on click
+   * }
+   * ```
+   */
+  getLegend(categories: readonly LayerCategory[] = LAYER_CATEGORIES): LegendEntry[] {
+    const unknownCategories = categories.filter((category) => !isLayerCategory(category));
+    if (unknownCategories.length > 0) {
+      logger.scope("getLegend").warn(`Unknown layer categories ${unknownCategories.map((category) => `"${String(category)}"`).join(", ")}, skipped.`);
+    }
+
+    return buildLegend(this.getStyleLayers(), categories.filter(isLayerCategory), (layerId, name) => this.getPaintProperty(layerId, name as keyof AllPaintProperties));
   }
 
   /**

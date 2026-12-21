@@ -41,6 +41,7 @@ describe("markers renderer", () => {
       const { marker, minimized } = resolveMarkersStyle({ marker: { shape: "square", content: "x" } }, "streets-v2");
       expect(minimized).toMatchObject({ shape: "square", size: "xs", outerColor: marker.outerColor, innerColor: marker.innerColor });
       expect(minimized.content).toBeUndefined();
+      expect(resolveMarkersStyle({ marker: { shape: "square", icon: "star" } }, "streets-v2").minimized.icon).toBeUndefined();
 
       const overridden = resolveMarkersStyle({ marker: { shape: "square" }, minimized: { size: "s", outerColor: "#ff0000" } }, "streets-v2").minimized;
       expect(overridden).toMatchObject({ shape: "square", size: "s", outerColor: "#ff0000" });
@@ -181,6 +182,16 @@ describe("markers renderer", () => {
       expect(mock.images.has(`${prefix}4.5`)).toBe(true);
       expect(drawMarkerCanvas).toHaveBeenCalledWith({ shape: "square", size: "m", content: "4.5" });
       expect(mock.map.addImage).toHaveBeenCalledWith(`${prefix}4.5`, expect.anything(), { pixelRatio: 2 });
+    });
+
+    it("draws the label in place of the marker's icon", async () => {
+      const prefix = images.setStyle(mock.asSDKMap(), { shape: "square", size: "m", icon: "star" });
+
+      await images.resolve(mock.asSDKMap(), `${prefix}4.5`);
+      expect(vi.mocked(drawMarkerCanvas).mock.calls[0][0]).toMatchObject({ icon: undefined, content: "4.5" });
+
+      await images.resolve(mock.asSDKMap(), prefix);
+      expect(vi.mocked(drawMarkerCanvas).mock.calls[1][0]).toMatchObject({ icon: "star" });
     });
 
     it("draws the bare marker for the unlabelled id", async () => {

@@ -19,6 +19,8 @@ export default defineConfig({
         markers: 'public/markers.html',
         terrain: 'public/terrain.html',
         contextLoss: 'public/contextLoss.html',
+        markerVisibility: 'public/markerVisibility.html',
+        markerVisibilityEffects: 'public/markerVisibilityEffects.html',
       },
     },
   },

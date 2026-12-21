@@ -30,6 +30,7 @@ import type {
   AltitudeReference,
   SetAltitudeOptions,
   MarkerStyle,
+  MapTilerMarkerIcon,
 } from "./types";
 import { omit } from "../utils/object";
 import { v4 as uuid } from "uuid";
@@ -53,6 +54,7 @@ import { MarkerManager } from "./MarkerManager";
 import type { MarkerFootprint } from "./collision-helpers";
 import { flattenUIStates } from "./marker-state-helpers";
 import { computeAltitudeProjection } from "./altitude-math";
+import { getMarkerIconPath } from "./marker-icons";
 import {
   runPropertyTransition,
   scaleTransitionCodec,
@@ -153,6 +155,9 @@ export class Marker extends MLMarker {
   /** How the collision engine is currently displaying this marker. */
   private collisionDisplayState: MarkerCollisionDisplayState = "visible";
 
+  /** Whether the marker is shown — see {@link setVisible}. A hidden marker is left out of collisions and displayed as collision-`hidden`. */
+  private visible = true;
+
   /** Visual props overridden while minimized, restored from {@link props} on un-minimize. Empty when not minimized. */
   private minimizedKeys: (keyof PendingMarkerUpdates)[] = [];
 
@@ -183,8 +188,17 @@ export class Marker extends MLMarker {
   /** In-flight transitions, keyed by property — at most one each. `"opacity"` isn't a public {@link MarkerTransitionProperty}, reused for enter/exit fades. */
   private readonly activeTransitions = new Map<MarkerTransitionProperty | "opacity", MaptilerAnimation>();
 
-  /** The currently-looping `idle` animation, if any — started after `enter` finishes (or immediately), stopped on `remove()`. */
+  /** The currently-looping `idle` animation, if any — started after `enter` finishes (or immediately), stopped on `remove()` and while hidden with {@link setVisible}. */
   private idleAnimation: MaptilerAnimation | null = null;
+
+  /** Puts the idle preset's channel back to the value it had when the loop started. `null` for a `custom` idle, or when no idle runs. */
+  private idleRestore: (() => void) | null = null;
+
+  /** Whether the `enter` animation is still to play: set on attach, cleared once it starts. A marker attached hidden plays it on its first {@link setVisible}(`true`). */
+  private enterPending = false;
+
+  /** The `enter` animation in flight, if any — see {@link isEntering}. */
+  private enterAnimation: MaptilerAnimation | null = null;
 
   /** Configured enter/idle/exit lifecycle animations. */
   private animations: MapTilerMarkerAnimations;
@@ -249,6 +263,11 @@ export class Marker extends MLMarker {
   /** Creates a marker from options whose variant (element or built-in SVG) is only known at runtime, e.g. a `MapTilerMarkerOptions` value. */
   constructor(options?: MapTilerMarkerElementOptions | MapTilerMarkerSVGOptions);
   constructor(options: MapTilerMarkerOptions = {}) {
+    // an unknown icon name (from untyped JS) is dropped, as `setIcon()` refuses it: the marker shows its other content
+    if (options.icon !== undefined && !getMarkerIconPath(options.icon)) {
+      logger.once().warn(`Unknown marker icon "${options.icon}": the \`icon\` option has no effect.`);
+      options = { ...options, icon: undefined };
+    }
     const sizeKey = options.size ?? DEFAULT_SIZE;
     // the automatic offset puts a built-in shape's tip on the lngLat, assuming the default `center` anchor.
     // None with an explicit offset, an explicit anchor (which then places the box, as with a MapLibre
@@ -281,6 +300,8 @@ export class Marker extends MLMarker {
 
     this.managesOffset = managesOffset;
 
+    // a custom element shows no icon, as `setIcon()` refuses one
+    const icon = options.element ? undefined : options.icon;
     this.props = {
       shape: options.shape,
       size: options.size,
@@ -293,7 +314,9 @@ export class Marker extends MLMarker {
       outline: options.outline,
       opacity: options.opacity,
       title: options.title,
-      content: options.content,
+      // one content at a time: an icon is drawn in place of text content, so the text is not kept
+      content: icon ? undefined : options.content,
+      icon,
       htmlAttributes: options.htmlAttributes,
       rotation: options.rotation,
       debug: options.debug,
@@ -301,6 +324,14 @@ export class Marker extends MLMarker {
     };
 
     if (typeof options.priority === "number") element.style.zIndex = String(options.priority);
+
+    // hidden from the start: no fade, so it never shows for a frame before the first collision pass
+    if (options.visible === false) {
+      this.visible = false;
+      this.collisionDisplayState = "hidden";
+      applyCollisionHidden(element, true);
+      applyCollisionCulled(element, true);
+    }
 
     this.options = options;
     // before anything can position the element. The initial values were recorded in the dataset before `super()`
@@ -426,18 +457,39 @@ export class Marker extends MLMarker {
     super.addTo(map);
     this.suppressLifecycleAnimations = false;
 
-    const enterSpec = this.animations.enter;
+    // a hidden marker keeps its enter animation for its first setVisible(true)
+    this.enterPending = Boolean(this.animations.enter);
+    if (this.visible) this.playShownAnimations();
+
+    return this;
+  }
+
+  /**
+   * Plays the `enter` animation if it is still to play, then starts the `idle` loop. Called when the
+   * marker is attached shown, and when it is shown with {@link setVisible}. Does nothing while `enter`
+   * plays, as `enter` starts `idle` when it completes.
+   */
+  private playShownAnimations(): void {
+    if (this.isEntering()) return;
+
+    const enterSpec = this.enterPending ? this.animations.enter : undefined;
     const idleSpec = this.animations.idle;
+    this.enterPending = false;
 
     if (enterSpec) {
-      this.playEnterAnimation(enterSpec, () => {
-        if (idleSpec) this.startIdleAnimation(idleSpec);
+      this.enterAnimation = this.playEnterAnimation(enterSpec, () => {
+        this.enterAnimation = null;
+        // hidden while entering: idle starts on the next setVisible(true)
+        if (idleSpec && this.visible) this.startIdleAnimation(idleSpec);
       });
     } else if (idleSpec) {
       this.startIdleAnimation(idleSpec);
     }
+  }
 
-    return this;
+  /** Whether the `enter` animation is playing. `false` once it completes, or once something cancels it (a removal, or a transition on the same props). */
+  private isEntering(): boolean {
+    return this.enterAnimation !== null && this.activeTransitions.get("opacity") === this.enterAnimation;
   }
 
   /** Recomputes the shape anchor offset so the shape's tip stays on the lngLat. No-op with an explicit `offset`, an explicit `anchor` or a custom `element`. */
@@ -467,6 +519,8 @@ export class Marker extends MLMarker {
     const raw = this[PendingUpdatesSymbol];
     this[PendingUpdatesSymbol] = {};
     const maskedKeys = [...(this.minimizedApplied ? this.minimizedKeys : []), ...this.appliedUIStateKeys];
+    // text and icon share the content slot: masked content masks the icon too, which restoreUpdates() redraws
+    if (maskedKeys.includes("content")) maskedKeys.push("icon");
     const pending: PendingMarkerUpdates = maskedKeys.length > 0 ? omit(raw, maskedKeys) : raw;
     if (Object.keys(pending).length === 0) return;
     this.updateElement(pending, this.getCurrentStyleId());
@@ -573,6 +627,8 @@ export class Marker extends MLMarker {
     if (state === this.collisionDisplayState) return;
     const previous = this.collisionDisplayState;
     this.collisionDisplayState = state;
+    // the ground line lives outside the marker element, so it does not fade or cull with it
+    this.updateGroundLineElement();
 
     if (this.minimizeSwapTimer !== null) {
       clearTimeout(this.minimizeSwapTimer);
@@ -648,6 +704,55 @@ export class Marker extends MLMarker {
     return this.collisionDisplayState;
   }
 
+  /**
+   * Shows or hides the marker without removing it from the map. A hidden
+   * marker fades out like a marker hidden by a collision, and takes no part
+   * in collisions: it fires no collision events and does not hide or minimize
+   * other markers. A shown marker fades back in and rejoins the collisions.
+   *
+   * The `idle` animation stops while the marker is hidden and starts again
+   * when it is shown. A marker added to the map hidden plays its `enter`
+   * animation when it is first shown, and a hidden marker is removed without
+   * its `exit` animation.
+   *
+   * Hiding the marker closes its popup, if open. Showing it does not reopen
+   * the popup.
+   * @param visible - `true` to show the marker, `false` to hide it. Other values are ignored, with a warning.
+   */
+  setVisible(visible: boolean): this {
+    // untyped callers: `setVisible()` or `setVisible("false")` would otherwise hide or show the marker by accident
+    if (typeof visible !== "boolean") {
+      logger.scope("setVisible").warn(`Expected a boolean, got ${typeof visible} \`${String(visible)}\`. Ignored.`);
+      return this;
+    }
+    if (visible === this.visible) return this;
+    this.visible = visible;
+
+    // the popup is not part of the marker element, so it would stay open with no marker under it
+    if (!visible) {
+      const popup = this.getPopup();
+      if (popup?.isOpen()) popup.remove();
+    }
+
+    const map = MarkerManager.getMap(this);
+    if (map) {
+      if (visible) this.playShownAnimations();
+      else this.stopIdleAnimation({ restore: true });
+
+      // the collision pass decides the display state, so a shown marker fades
+      // back in to the state its collisions give it (visible or minimized)
+      MarkerManager.invalidateCollisions(map);
+    } else {
+      this[ApplyCollisionDisplayStateSymbol](visible ? "visible" : "hidden");
+    }
+    return this;
+  }
+
+  /** Returns whether the marker is shown — see {@link setVisible}. Defaults to `true`. */
+  isVisible(): boolean {
+    return this.visible;
+  }
+
   /** The visual props the minimized appearance overrides for this marker. */
   private minimizedOverrides(): PendingMarkerUpdates {
     const overrides = this.options.minimizedOptions ?? {};
@@ -691,6 +796,8 @@ export class Marker extends MLMarker {
     const updates: Record<string, unknown> = {};
     // an undefined `innerColor` restores to the map-style default at flush time
     for (const key of keys) updates[key] = this.props[key];
+    // text and icon share the content slot: restoring the text must redraw the icon it replaced
+    if ("content" in updates && !("icon" in updates) && this.props.icon !== undefined) updates.icon = this.props.icon;
     return updates as PendingMarkerUpdates;
   }
 
@@ -914,16 +1021,53 @@ export class Marker extends MLMarker {
   //#region Content
 
   /**
-   * Sets the text content displayed inside the marker body.
+   * Sets the text content displayed inside the marker body. Text replaces an
+   * icon set with {@link setIcon}, an image (`url`) or template content.
    * @param content - Label string, or `undefined` to clear.
    */
   setContent(content: MapTilerMarkerOptions["content"]) {
+    // text and icon share the content slot: new text clears the icon
+    if (content && this.props.icon !== undefined) this.setProp("icon", undefined);
     this.setProp("content", content);
   }
 
   /** Returns the current content string. */
   getContent() {
     return this.props.content;
+  }
+
+  //#endregion
+
+  //#region Icon
+
+  /**
+   * Sets the built-in icon displayed inside the marker body, drawn in the
+   * content colour and sized to the marker (16 / 12 / 8 px for `l` / `m` /
+   * `s`; `xs` shows no content).
+   *
+   * The marker shows one content at a time: an icon replaces text content
+   * (and clears {@link getContent}), an image (`url`) or template content.
+   * Clearing the icon restores the shape's default content. Has no effect on
+   * a marker built from a custom `element`, or with an unknown icon name.
+   * @param icon - Built-in icon name, or `undefined` to clear.
+   */
+  setIcon(icon: MapTilerMarkerIcon | undefined) {
+    if (this.options.element) {
+      logger.once().warn("`setIcon()` has no effect on a marker built from a custom `element`.");
+      return;
+    }
+    // checked before the content is cleared: an unknown name must leave the current content as it is
+    if (icon !== undefined && !getMarkerIconPath(icon)) {
+      logger.once().warn(`Unknown marker icon "${icon}": \`setIcon()\` has no effect.`);
+      return;
+    }
+    if (icon !== undefined && this.props.content !== undefined) this.setProp("content", undefined);
+    this.setProp("icon", icon);
+  }
+
+  /** Returns the current built-in icon, or `undefined` if none is set. */
+  getIcon() {
+    return this.props.icon;
   }
 
   //#endregion
@@ -1007,6 +1151,7 @@ export class Marker extends MLMarker {
       shadow: this.getShadow(),
       opacity: this.props.opacity,
       content: this.getContent(),
+      icon: this.getIcon(),
     };
   }
 
@@ -1173,7 +1318,7 @@ export class Marker extends MLMarker {
     spec: MarkerAnimationBase,
     preset: EnterAnimationPreset | ExitAnimationPreset,
     onComplete?: () => void,
-  ): void {
+  ): MaptilerAnimation {
     this.cancelTransition("opacity");
     this.cancelTransition("scale");
 
@@ -1200,10 +1345,11 @@ export class Marker extends MLMarker {
 
     this.activeTransitions.set("opacity", animation);
     this.activeTransitions.set("scale", animation);
+    return animation;
   }
 
   /** Runs a `custom` enter/exit animation: an eased `0`→`1` alpha handed to `spec.custom` every frame. */
-  private playCustomLifecycleAnimation(phase: "enter" | "exit", spec: MarkerCustomAnimationOptions, onComplete?: () => void): void {
+  private playCustomLifecycleAnimation(phase: "enter" | "exit", spec: MarkerCustomAnimationOptions, onComplete?: () => void): MaptilerAnimation {
     this.cancelTransition("opacity");
     this.cancelTransition("scale");
 
@@ -1224,6 +1370,7 @@ export class Marker extends MLMarker {
     });
 
     this.activeTransitions.set("opacity", animation);
+    return animation;
   }
 
   /** Clears the enter-mask opacity set at construction. Idempotent, safe to call unconditionally — each enter/exit path (preset or `custom`) is responsible for calling it on its own first frame, since the SDK can't know in advance whether a `custom` callback touches opacity. */
@@ -1232,17 +1379,16 @@ export class Marker extends MLMarker {
   }
 
   /** Plays the configured `enter` animation, easing from {@link enterPresetHiddenValue} up to the marker's own configured state. */
-  private playEnterAnimation(spec: MarkerAnimationOptions<EnterAnimationPreset>, onComplete?: () => void): void {
+  private playEnterAnimation(spec: MarkerAnimationOptions<EnterAnimationPreset>, onComplete?: () => void): MaptilerAnimation {
     if (typeof spec.custom === "function") {
-      this.playCustomLifecycleAnimation("enter", spec, onComplete);
-      return;
+      return this.playCustomLifecycleAnimation("enter", spec, onComplete);
     }
 
     const baseOpacity = this.props.opacity ?? 1;
     const baseScale = this.props.scale ?? [1, 1];
     const shown: LifecycleAnimationValue = { opacity: baseOpacity, scale: baseScale, lift: 0 };
     const hidden = scaleLifecycleMagnitude(shown, enterPresetHiddenValue(spec.preset, baseOpacity, baseScale), spec.magnitude ?? 1);
-    this.playLifecycleTransition("enter", hidden, shown, spec.easing ?? ENTER_PRESET_EASING[spec.preset], spec, spec.preset, onComplete);
+    return this.playLifecycleTransition("enter", hidden, shown, spec.easing ?? ENTER_PRESET_EASING[spec.preset], spec, spec.preset, onComplete);
   }
 
   /** Plays the configured `exit` animation, easing from the marker's own configured state down to {@link exitPresetHiddenValue}. */
@@ -1312,6 +1458,23 @@ export class Marker extends MLMarker {
     const baseScale = this.props.scale ?? [1, 1];
     const baseRotation = this.props.rotation ?? 0;
 
+    this.idleRestore = () => {
+      switch (channel) {
+        case "scale":
+          this.setProp("scale", baseScale);
+          break;
+        case "opacity":
+          this.setProp("opacity", baseOpacity);
+          break;
+        case "rotation":
+          this.setRotation(baseRotation);
+          break;
+        case "lift":
+          applyLifecycleLift(this[MarkerElementSymbol], 0);
+          break;
+      }
+    };
+
     const apply = (value: number) => {
       switch (channel) {
         case "scale":
@@ -1339,11 +1502,16 @@ export class Marker extends MLMarker {
     );
   }
 
-  /** Stops the currently-looping `idle` animation, if any, leaving the marker at its current (mid-loop) state. */
-  private stopIdleAnimation(): void {
+  /**
+   * Stops the currently-looping `idle` animation, if any, leaving the marker at its current (mid-loop) state.
+   * @param options - `restore`: put the preset's channel back to its value before the loop, so a later restart does not start from a mid-loop value.
+   */
+  private stopIdleAnimation(options?: { restore?: boolean }): void {
     if (!this.idleAnimation) return;
     this.idleAnimation.destroy();
     this.idleAnimation = null;
+    if (options?.restore) this.idleRestore?.();
+    this.idleRestore = null;
   }
 
   //#endregion
@@ -1515,12 +1683,12 @@ export class Marker extends MLMarker {
   }
 
   /**
-   * Creates/updates/removes the ground-line element. Geometry (position/width/rotation) comes from {@link altitudeDelta}/{@link groundLineOrigin}. Lives in a shared container at the map level ({@link MarkerManager.getGroundLineContainer}), not nested in this marker's own element — otherwise a long line would inherit its marker's camera-depth z-index and could paint over another marker's icon.
+   * Creates/updates/removes the ground-line element. Removed while the marker is hidden (by {@link setVisible} or a collision). Geometry (position/width/rotation) comes from {@link altitudeDelta}/{@link groundLineOrigin}. Lives in a shared container at the map level ({@link MarkerManager.getGroundLineContainer}), not nested in this marker's own element — otherwise a long line would inherit its marker's camera-depth z-index and could paint over another marker's icon.
    */
   private updateGroundLineElement(): void {
     if (!this.groundLineEnabled) return;
 
-    if (!this.altitudeDelta || !this.groundLineOrigin || this.altitudeHidden) {
+    if (!this.altitudeDelta || !this.groundLineOrigin || this.altitudeHidden || this.collisionDisplayState === "hidden") {
       this.groundLineEl?.remove();
       this.groundLineEl = null;
       return;
@@ -1579,7 +1747,8 @@ export class Marker extends MLMarker {
     this.stopIdleAnimation();
 
     const exitSpec = this.animations.exit;
-    if (!exitSpec || !MarkerManager.getMap(this)) {
+    // a hidden marker has nothing to animate out
+    if (!exitSpec || !MarkerManager.getMap(this) || !this.visible) {
       this.detachImmediately();
       return this;
     }

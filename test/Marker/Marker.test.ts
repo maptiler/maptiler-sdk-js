@@ -11,6 +11,7 @@ import {
 import { SIZE_PX } from "../../src/Marker/marker-constants";
 import { ADAPTIVE_COLORS } from "../../src/adaptive-colors";
 import type { mat4 } from "gl-matrix";
+import { Popup } from "maplibre-gl";
 import { createMockMap, mercatorProjectionData, type MockMap } from "./mock-map";
 
 function registeredMarker(map: MockMap, options: ConstructorParameters<typeof Marker>[0] = {}) {
@@ -454,6 +455,335 @@ describe("setContent / getContent", () => {
   });
 });
 
+describe("setIcon / getIcon", () => {
+  const content = (marker: Marker) => marker.getElement().querySelector<SVGElement>("svg.marker-shape .marker-content");
+  const iconGroup = (marker: Marker) => marker.getElement().querySelector<SVGGElement>("svg.marker-shape g.marker-content[data-icon]");
+
+  it("defaults to undefined", () => {
+    expect(new Marker({}).getIcon()).toBeUndefined();
+  });
+
+  it("returns the icon given to the constructor", () => {
+    expect(new Marker({ icon: "cafe" }).getIcon()).toBe("cafe");
+  });
+
+  it("shows the icon, and keeps no text content, when the constructor is given both", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe", content: "AB" });
+    expect(marker.getIcon()).toBe("cafe");
+    expect(marker.getContent()).toBeUndefined();
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+  });
+
+  it("sets and returns the icon", () => {
+    const marker = new Marker({ shape: "circle" });
+    marker.setIcon("star");
+    expect(marker.getIcon()).toBe("star");
+  });
+
+  it("draws the icon on the next flush", () => {
+    const marker = new Marker({ shape: "circle", size: "l" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("replaces an icon with another", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+    expect(marker.getElement().querySelectorAll("svg.marker-shape .marker-content")).toHaveLength(1);
+  });
+
+  it("clearing the icon removes it, leaving no content on a shape without a default icon", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setIcon(undefined);
+    MarkerManager.flushUpdates();
+    expect(marker.getIcon()).toBeUndefined();
+    expect(content(marker)).toBeNull();
+  });
+
+  it("clearing the icon restores the default icon of the maptiler shape", () => {
+    const marker = new Marker({ shape: "maptiler", icon: "cafe" });
+    marker.setIcon(undefined);
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("maptiler");
+  });
+
+  it("replaces the default icon of the maptiler shape", () => {
+    const marker = new Marker({ shape: "maptiler" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+    expect(marker.getElement().querySelectorAll("svg.marker-shape .marker-content")).toHaveLength(1);
+  });
+
+  it("replaces text content and clears getContent()", () => {
+    const marker = new Marker({ shape: "circle", content: "AB" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(marker.getContent()).toBeUndefined();
+    expect(marker.getElement().querySelector("svg.marker-shape text.marker-content")).toBeNull();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("text set with setContent() replaces the icon and clears getIcon()", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setContent("AB");
+    MarkerManager.flushUpdates();
+    expect(marker.getIcon()).toBeUndefined();
+    expect(iconGroup(marker)).toBeNull();
+    expect(content(marker)?.textContent).toBe("AB");
+  });
+
+  it("clearing the content keeps the icon", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setContent(undefined);
+    MarkerManager.flushUpdates();
+    expect(marker.getIcon()).toBe("cafe");
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+  });
+
+  it("the last of setContent() and setIcon() in the same frame wins", () => {
+    const iconLast = new Marker({ shape: "circle" });
+    iconLast.setContent("AB");
+    iconLast.setIcon("star");
+    const textLast = new Marker({ shape: "circle" });
+    textLast.setIcon("star");
+    textLast.setContent("AB");
+    MarkerManager.flushUpdates();
+
+    expect(iconGroup(iconLast)?.dataset.icon).toBe("star");
+    expect(content(textLast)?.textContent).toBe("AB");
+    expect(iconGroup(textLast)).toBeNull();
+  });
+
+  it("replaces image (url) content and shows the inner fill again", () => {
+    const marker = new Marker({ shape: "circle", url: "https://example.com/a.png" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(marker.getElement().querySelector("svg.marker-shape image")).toBeNull();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+    for (const inner of marker.getElement().querySelectorAll<SVGElement>("svg.marker-shape .marker-inner")) {
+      expect(inner.style.visibility).toBe("");
+    }
+  });
+
+  it("clearing the icon of a marker that shows an image keeps the image", () => {
+    const marker = new Marker({ shape: "circle", url: "https://example.com/a.png" });
+    marker.setIcon(undefined);
+    MarkerManager.flushUpdates();
+    expect(marker.getElement().querySelector("svg.marker-shape image")).not.toBeNull();
+  });
+
+  it("draws the icon in the content colour, and follows a content colour change", () => {
+    const marker = new Marker({ shape: "circle", size: "l", contentColor: "#ff0000" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+    expect(iconGroup(marker)?.getAttribute("fill")).toBe("var(--marker-content-color)");
+    expect(wrapper.style.getPropertyValue("--marker-content-color")).toBe("#ff0000");
+
+    marker.setContentColor("#00ff00");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.getAttribute("fill")).toBe("var(--marker-content-color)");
+    expect(wrapper.style.getPropertyValue("--marker-content-color")).toBe("#00ff00");
+  });
+
+  it("draws the icon at the current size: 16, 12 and 8 px for l, m and s", () => {
+    for (const [size, transform] of [
+      ["l", /^translate\([^)]*\)$/],
+      ["m", /^translate\([^)]*\) scale\(0\.75\)$/],
+      ["s", /^translate\([^)]*\) scale\(0\.5\)$/],
+    ] as const) {
+      const marker = new Marker({ shape: "circle", size });
+      marker.setIcon("star");
+      MarkerManager.flushUpdates();
+      expect(iconGroup(marker)?.getAttribute("transform"), size).toMatch(transform);
+    }
+  });
+
+  it("redraws the icon for the new size when the size changes", () => {
+    const marker = new Marker({ shape: "circle", size: "l" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    marker.setSize("s");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.getAttribute("transform")).toContain("scale(0.5)");
+  });
+
+  it("keeps the icon when the shape changes", () => {
+    const marker = new Marker({ shape: "circle" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    marker.setShape("square");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("shows no content at xs", () => {
+    const marker = new Marker({ shape: "circle", size: "xs" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(marker.getIcon()).toBe("star");
+    expect(marker.getElement().querySelector("svg.marker-dot")).not.toBeNull();
+    expect(iconGroup(marker)).toBeNull();
+  });
+
+  it("hides the icon at xs, and shows it again at a larger size", () => {
+    const marker = new Marker({ shape: "circle", size: "l" });
+    marker.setIcon("star");
+    marker.setSize("xs");
+    MarkerManager.flushUpdates();
+    const shapeSvg = marker.getElement().querySelector<SVGSVGElement>("svg.marker-shape");
+    expect(shapeSvg?.style.display).toBe("none");
+
+    marker.setSize("m");
+    MarkerManager.flushUpdates();
+    expect(marker.getElement().querySelector<SVGSVGElement>("svg.marker-shape")?.style.display).toBe("block");
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("draws an icon set at xs once a marker built at xs grows", () => {
+    const marker = new Marker({ shape: "circle", size: "xs" });
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    marker.setSize("l");
+    MarkerManager.flushUpdates();
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("shows the icon of a marker built at xs when a hover state grows it", () => {
+    const marker = new Marker({ shape: "circle", size: "xs", icon: "cafe", states: { hover: { size: "m" } } });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+    expect(iconGroup(marker)?.getAttribute("transform")).toMatch(/scale\(0\.75\)$/);
+  });
+
+  it("shows the text of a marker built at xs when a hover state grows it", () => {
+    const marker = new Marker({ shape: "circle", size: "xs", content: "AB", states: { hover: { size: "l" } } });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    expect(content(marker)?.textContent).toBe("AB");
+  });
+
+  it("shows the last content set at xs once a marker built at xs grows", () => {
+    const marker = new Marker({ shape: "circle", size: "xs", icon: "cafe" });
+    marker.setContent("AB");
+    MarkerManager.flushUpdates();
+    marker.setSize("l");
+    MarkerManager.flushUpdates();
+    expect(content(marker)?.textContent).toBe("AB");
+    expect(iconGroup(marker)).toBeNull();
+  });
+
+  it("builds no shape svg for a marker built at xs until it grows, then keeps it", () => {
+    const marker = new Marker({ shape: "circle", size: "xs", icon: "cafe" });
+    const shapeSvg = () => marker.getElement().querySelector<SVGSVGElement>("svg.marker-shape");
+    expect(shapeSvg()).toBeNull();
+
+    marker.setSize("m");
+    MarkerManager.flushUpdates();
+    marker.setSize("xs");
+    MarkerManager.flushUpdates();
+    expect(shapeSvg()?.style.display).toBe("none");
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+  });
+
+  it("warns and keeps the default content for an unknown icon", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const marker = new Marker({ shape: "maptiler" });
+    marker.setIcon("nope-unknown" as never);
+    MarkerManager.flushUpdates();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown marker icon "nope-unknown"'));
+    expect(iconGroup(marker)?.dataset.icon).toBe("maptiler");
+    warn.mockRestore();
+  });
+
+  it("an unknown icon keeps the current text content and icon", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const marker = new Marker({ shape: "circle", content: "A" });
+    marker.setIcon("bogus-unknown" as never);
+    MarkerManager.flushUpdates();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown marker icon "bogus-unknown"'));
+    expect(marker.getContent()).toBe("A");
+    expect(marker.getIcon()).toBeUndefined();
+    expect(content(marker)?.textContent).toBe("A");
+    warn.mockRestore();
+  });
+
+  it("drops an unknown icon given to the constructor, and shows the other content", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const marker = new Marker({ shape: "circle", icon: "bogus-ctor" as never, content: "A" });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Unknown marker icon "bogus-ctor"'));
+    expect(marker.getIcon()).toBeUndefined();
+    expect(marker.getContent()).toBe("A");
+    expect(content(marker)?.textContent).toBe("A");
+    warn.mockRestore();
+  });
+
+  it("ignores an icon given to the constructor of a custom element marker", () => {
+    const marker = new Marker({ element: document.createElement("div"), icon: "star", content: "A" } as never);
+    expect(marker.getIcon()).toBeUndefined();
+    expect(marker.getContent()).toBe("A");
+  });
+
+  it("has no effect on a custom element marker, and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const marker = new Marker({ element: document.createElement("div") });
+    marker.setIcon("star");
+    expect(marker.getIcon()).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("setIcon()"));
+    warn.mockRestore();
+  });
+
+  it("redraws the icon after a hover state that sets text content ends", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe" });
+    marker.setUIState("hover", { content: "AB" });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    expect(content(marker)?.textContent).toBe("AB");
+
+    wrapper.dispatchEvent(new Event("pointerleave"));
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+    expect(marker.getElement().querySelector("svg.marker-shape text.marker-content")).toBeNull();
+  });
+
+  it("an icon set while a hover state shows text content waits until the state ends", () => {
+    const marker = new Marker({ shape: "circle" });
+    marker.setUIState("hover", { content: "AB" });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    marker.setIcon("star");
+    MarkerManager.flushUpdates();
+    expect(content(marker)?.textContent).toBe("AB");
+    expect(iconGroup(marker)).toBeNull();
+
+    wrapper.dispatchEvent(new Event("pointerleave"));
+    expect(iconGroup(marker)?.dataset.icon).toBe("star");
+  });
+
+  it("a size change while a hover state shows text content keeps the text", () => {
+    const marker = new Marker({ shape: "circle", size: "l", icon: "cafe" });
+    marker.setUIState("hover", { content: "AB" });
+    const wrapper = marker.getElement().querySelector<HTMLElement>(".marker-transform-wrapper")!;
+
+    wrapper.dispatchEvent(new Event("pointerenter"));
+    marker.setSize("m");
+    MarkerManager.flushUpdates();
+    expect(content(marker)?.textContent).toBe("AB");
+    expect(iconGroup(marker)).toBeNull();
+
+    wrapper.dispatchEvent(new Event("pointerleave"));
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+  });
+});
+
 describe("setPriority / getPriority", () => {
   it("sets and returns the priority", () => {
     const marker = new Marker({});
@@ -553,6 +883,16 @@ describe("getStyle", () => {
     marker.setContent("42");
 
     expect(marker.getStyle()).toMatchObject({ shape: "square", size: "s", outerColor: "green", content: "42" });
+  });
+
+  it("returns the icon, which a marker built from the style shows too", () => {
+    const marker = new Marker({ shape: "circle" });
+    marker.setIcon("star");
+
+    const style = marker.getStyle();
+    expect(style.icon).toBe("star");
+    expect(style.content).toBeUndefined();
+    expect(new Marker(style).getIcon()).toBe("star");
   });
 });
 
@@ -816,6 +1156,147 @@ describe("Lifecycle animations", () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(seen[seen.length - 1]).toBe(1);
   });
+
+  describe("with setVisible", () => {
+    const ANIMATIONS = { enter: { preset: "fade", duration: 20 }, idle: { preset: "pulsescale", duration: 20 } } as const;
+
+    // idle loops forever in the shared AnimationManager: remove every marker, even when a test fails
+    const live: Marker[] = [];
+    afterEach(() => {
+      for (const marker of live.splice(0)) marker.remove();
+    });
+
+    // note: `idleanimationstart` fires on the first frame of each loop
+    function spyLifecycle(marker: Marker) {
+      live.push(marker);
+      const spies = { enterStart: vi.fn(), enterEnd: vi.fn(), idleStart: vi.fn(), idleEnd: vi.fn(), exitStart: vi.fn() };
+      marker.on("enteranimationstart", spies.enterStart);
+      marker.on("enteranimationend", spies.enterEnd);
+      marker.on("idleanimationstart", spies.idleStart);
+      marker.on("idleanimationend", spies.idleEnd);
+      marker.on("exitanimationstart", spies.exitStart);
+      return spies;
+    }
+
+    function unregisteredMarker(options: ConstructorParameters<typeof Marker>[0]) {
+      const marker = new Marker(options);
+      marker.setLngLat([0, 0]);
+      return marker;
+    }
+
+    it("plays neither enter nor idle for a marker added hidden", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = unregisteredMarker({ visible: false, animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+
+      MarkerManager.register(marker, map);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(spies.enterStart).not.toHaveBeenCalled();
+      expect(spies.idleStart).not.toHaveBeenCalled();
+    });
+
+    it("plays enter on the first setVisible(true), then starts idle", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = unregisteredMarker({ visible: false, animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+      MarkerManager.register(marker, map);
+
+      marker.setVisible(true);
+      expect(spies.enterStart).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(200);
+      expect(spies.enterEnd).toHaveBeenCalledTimes(1);
+      expect(spies.idleStart).toHaveBeenCalled();
+      expect(spies.idleStart.mock.invocationCallOrder[0]).toBeGreaterThan(spies.enterEnd.mock.invocationCallOrder[0]);
+      expect(marker.getElement().style.opacity).not.toBe("0");
+    });
+
+    it("plays enter only once", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = registeredMarker(map, { animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+      await vi.advanceTimersByTimeAsync(200);
+
+      marker.setVisible(false);
+      marker.setVisible(true);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(spies.enterStart).not.toHaveBeenCalled();
+      expect(spies.idleStart).toHaveBeenCalled();
+    });
+
+    it("stops idle while hidden, restoring the animated value, and restarts it when shown", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = registeredMarker(map, { scale: [2, 2], animations: { idle: { preset: "pulsescale", duration: 100 } } });
+      const spies = spyLifecycle(marker);
+      // mid-pulse: pulsescale rests for the first 40% of the loop
+      await vi.advanceTimersByTimeAsync(50);
+      expect(marker.getScale()).not.toEqual([2, 2]);
+
+      marker.setVisible(false);
+      expect(spies.idleEnd).toHaveBeenCalledTimes(1);
+      expect(marker.getScale()).toEqual([2, 2]);
+
+      spies.idleStart.mockClear();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(spies.idleStart).not.toHaveBeenCalled();
+
+      marker.setVisible(true);
+      await vi.advanceTimersByTimeAsync(20);
+      expect(spies.idleStart).toHaveBeenCalled();
+    });
+
+    it("does not start idle when hidden while enter plays, but does on the next show", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = unregisteredMarker({ animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+      MarkerManager.register(marker, map);
+
+      marker.setVisible(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(spies.enterEnd).toHaveBeenCalledTimes(1);
+      expect(spies.idleStart).not.toHaveBeenCalled();
+
+      marker.setVisible(true);
+      await vi.advanceTimersByTimeAsync(20);
+      expect(spies.idleStart).toHaveBeenCalled();
+    });
+
+    it("lets enter finish, then starts idle, when hidden and shown again while enter plays", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = unregisteredMarker({ animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+      MarkerManager.register(marker, map);
+
+      marker.setVisible(false);
+      marker.setVisible(true);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(spies.enterStart).toHaveBeenCalledTimes(1);
+      expect(spies.enterEnd).toHaveBeenCalledTimes(1);
+      expect(spies.idleStart.mock.invocationCallOrder[0]).toBeGreaterThan(spies.enterEnd.mock.invocationCallOrder[0]);
+      // idle started once, from enter: a restart would have stopped it first
+      expect(spies.idleEnd).not.toHaveBeenCalled();
+    });
+
+    it("removes a hidden marker at once, without its exit animation", () => {
+      const map = createMockMap();
+      const marker = registeredMarker(map, { visible: false, animations: { exit: { preset: "fade", duration: 30 } } });
+      const spies = spyLifecycle(marker);
+
+      marker.remove();
+
+      expect(spies.exitStart).not.toHaveBeenCalled();
+      expect(marker.getElement().isConnected).toBe(false);
+    });
+  });
 });
 
 //#endregion
@@ -925,6 +1406,55 @@ describe("setGroundLine", () => {
     marker.setGroundLine(false);
     expect(MarkerManager.getGroundLineContainer(map).children.length).toBe(0);
   });
+
+  const identity: mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] as unknown as mat4;
+
+  it("removes the ground line when the marker is hidden with setVisible(false), and restores it when shown", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    marker.setGroundLine(true);
+    marker.setAltitude(10);
+    marker[ApplyAltitudeFrameSymbol](mercatorProjectionData(identity), map);
+    const container = MarkerManager.getGroundLineContainer(map);
+    expect(container.children.length).toBe(1);
+
+    marker.setVisible(false);
+    MarkerManager.flushUpdates();
+    expect(container.children.length).toBe(0);
+
+    // the altitude frame keeps running while hidden, and must not bring the line back
+    marker[ApplyAltitudeFrameSymbol](mercatorProjectionData(identity), map);
+    expect(container.children.length).toBe(0);
+
+    marker.setVisible(true);
+    MarkerManager.flushUpdates();
+    expect(container.children.length).toBe(1);
+  });
+
+  it("creates no ground line for a marker created with visible: false", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map, { visible: false });
+    marker.setGroundLine(true);
+    marker.setAltitude(10);
+    marker[ApplyAltitudeFrameSymbol](mercatorProjectionData(identity), map);
+
+    expect(MarkerManager.getGroundLineContainer(map).children.length).toBe(0);
+  });
+
+  it("removes the ground line while a collision hides the marker", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    marker.setGroundLine(true);
+    marker.setAltitude(10);
+    marker[ApplyAltitudeFrameSymbol](mercatorProjectionData(identity), map);
+    const container = MarkerManager.getGroundLineContainer(map);
+
+    marker[ApplyCollisionDisplayStateSymbol]("hidden");
+    expect(container.children.length).toBe(0);
+
+    marker[ApplyCollisionDisplayStateSymbol]("minimized");
+    expect(container.children.length).toBe(1);
+  });
 });
 
 //#endregion
@@ -935,6 +1465,157 @@ describe("getCollisionDisplayState", () => {
   it("defaults to visible", () => {
     const marker = new Marker({});
     expect(marker.getCollisionDisplayState()).toBe("visible");
+  });
+});
+
+//#endregion
+
+//#region Visibility
+
+describe("visible option / setVisible / isVisible", () => {
+  const HIDDEN_CLASS = "maptiler-marker-collision-hidden";
+  const CULLED_CLASS = "maptiler-marker-collision-culled";
+
+  it("defaults to visible", () => {
+    const marker = new Marker({});
+    expect(marker.isVisible()).toBe(true);
+    expect(marker.getElement().classList.contains(HIDDEN_CLASS)).toBe(false);
+  });
+
+  it("visible: true is the same as the default", () => {
+    const marker = new Marker({ visible: true });
+    expect(marker.isVisible()).toBe(true);
+    expect(marker.getCollisionDisplayState()).toBe("visible");
+  });
+
+  it("visible: false hides the marker at once, with no fade", () => {
+    const marker = new Marker({ visible: false });
+    const el = marker.getElement();
+
+    expect(marker.isVisible()).toBe(false);
+    expect(marker.getCollisionDisplayState()).toBe("hidden");
+    expect(el.classList.contains(HIDDEN_CLASS)).toBe(true);
+    expect(el.classList.contains(CULLED_CLASS)).toBe(true);
+  });
+
+  it("setVisible returns the marker, for chaining", () => {
+    const marker = new Marker({});
+    expect(marker.setVisible(false)).toBe(marker);
+  });
+
+  it("setVisible(false) off a map fades the marker out, then culls it", () => {
+    vi.useFakeTimers();
+    const marker = new Marker({});
+    const el = marker.getElement();
+
+    marker.setVisible(false);
+
+    expect(marker.isVisible()).toBe(false);
+    expect(marker.getCollisionDisplayState()).toBe("hidden");
+    expect(el.classList.contains(HIDDEN_CLASS)).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(el.classList.contains(CULLED_CLASS)).toBe(true);
+  });
+
+  it("setVisible(true) off a map shows a marker created hidden", () => {
+    const marker = new Marker({ visible: false });
+    const el = marker.getElement();
+
+    marker.setVisible(true);
+
+    expect(marker.isVisible()).toBe(true);
+    expect(marker.getCollisionDisplayState()).toBe("visible");
+    expect(el.classList.contains(HIDDEN_CLASS)).toBe(false);
+    expect(el.classList.contains(CULLED_CLASS)).toBe(false);
+  });
+
+  it("setVisible with the current value does nothing", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    MarkerManager.flushUpdates();
+    const invalidate = vi.spyOn(MarkerManager, "invalidateCollisions");
+
+    marker.setVisible(true);
+
+    expect(invalidate).not.toHaveBeenCalled();
+    invalidate.mockRestore();
+  });
+
+  it("setVisible on a map leaves the display state to the next collision pass", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    MarkerManager.flushUpdates();
+
+    marker.setVisible(false);
+    expect(marker.getCollisionDisplayState()).toBe("visible");
+
+    MarkerManager.flushUpdates();
+    expect(marker.getCollisionDisplayState()).toBe("hidden");
+
+    marker.setVisible(true);
+    MarkerManager.flushUpdates();
+    expect(marker.getCollisionDisplayState()).toBe("visible");
+    expect(marker.getElement().classList.contains(CULLED_CLASS)).toBe(false);
+  });
+
+  it("setVisible(false) closes an open popup, and setVisible(true) does not reopen it", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    const popup = new Popup();
+    marker.setPopup(popup);
+    // the mock map cannot render a popup: stub its open state
+    let open = true;
+    vi.spyOn(popup, "isOpen").mockImplementation(() => open);
+    const remove = vi.spyOn(popup, "remove").mockImplementation(() => {
+      open = false;
+      return popup;
+    });
+    const addTo = vi.spyOn(popup, "addTo");
+
+    marker.setVisible(false);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(open).toBe(false);
+
+    marker.setVisible(true);
+    expect(addTo).not.toHaveBeenCalled();
+  });
+
+  it("setVisible(false) leaves a closed popup alone", () => {
+    const map = createMockMap();
+    const marker = registeredMarker(map);
+    const popup = new Popup();
+    marker.setPopup(popup);
+    const remove = vi.spyOn(popup, "remove");
+
+    marker.setVisible(false);
+
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, "false", 0, null])("setVisible(%j) is ignored, with a warning", (value) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const shown = new Marker({});
+    const hidden = new Marker({ visible: false });
+
+    shown.setVisible(value as unknown as boolean);
+    hidden.setVisible(value as unknown as boolean);
+
+    expect(shown.isVisible()).toBe(true);
+    expect(shown.getCollisionDisplayState()).toBe("visible");
+    expect(hidden.isVisible()).toBe(false);
+    expect(hidden.getCollisionDisplayState()).toBe("hidden");
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0][0]).toContain("[Marker][setVisible]");
+    warn.mockRestore();
+  });
+
+  it("keeps the other properties while hidden", () => {
+    const marker = new Marker({ shape: "circle", content: "A" });
+    marker.setVisible(false);
+    marker.setContent("B");
+    marker.setVisible(true);
+    expect(marker.getShape()).toBe("circle");
+    expect(marker.getContent()).toBe("B");
   });
 });
 

@@ -393,6 +393,7 @@ Use only these labels in `topics`. Add a label here before using it.
 | [Sky: day](./demos/examples/sky/day) | Configures the sky on a daytime outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Sky: night](./demos/examples/sky/night) | Configures the sky on a dark outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Space & halo: simple](./demos/examples/space/orbiting-globe) | A globe turning against a starry space background, with the default halo. | `space` `halo` | 5.0.0-rc.4 | Not yet |
+| [Layer categories and legend](./demos/examples/styles/layer-categories) | Builds a legend of the style with `getLegend()`, toggles layer categories, and recolors the water with a layer query. | `styles` | 5.2.0 | Not yet |
 
 #### Showcases
 
@@ -1319,6 +1320,39 @@ We believe these two modes can be very handy to help the end users identify plac
 ![](images/screenshots/visitor_athen.png)
 ![](images/screenshots/visitor_osaka.png)
 
+### Style layers: categories, queries and legend
+
+The layers of the MapTiler styles are in 11 categories, so they can be changed without knowing their ids, which differ from style to style: `water`, `nature`, `landuse`, `roads`, `transit`, `buildings`, `aeroways`, `boundaries`, `places`, `poi` and `terrain` (all of them in `LAYER_CATEGORIES`). A layer is in a category by its vector tile source layer (e.g. `water` or `road`), not by its id. The MapTiler styles read two kinds of vector tiles, with different source layers, and the categories know both: MapTiler Planet v4 (e.g. Streets, Outdoor) and OpenMapTiles (e.g. OpenStreetMap, Dataviz). In the OpenMapTiles tiles, the railways and ferries share a source layer with the roads, so they are in `roads`.
+
+A `LayerQuery` selects layers by `ids`, `idContains`, `types`, `sources`, `sourceLayers` and `categories`. A layer matches when it matches all the criteria that are set, and one of the values of each. An empty query matches all the layers.
+
+An unknown category or query criterion (e.g. `category` in place of `categories`) matches no layer, and logs a warning.
+
+```ts
+import { Map } from "@maptiler/sdk";
+
+// snapshots of the layers (id, type, source, source layer, visibility, zoom range), in drawing order
+const waterLines = map.getStyleLayers({ categories: ["water"], types: ["line"] });
+
+// a category, or a query
+map.setVisibility(false, "poi");
+map.toggleVisibility({ categories: ["roads"], types: ["symbol"] });
+
+// a query in place of the layer id sets the property in all the matching layers whose type has it
+map.setPaintProperty({ categories: ["water"] }, "fill-color", "#1e5aa8");
+map.setLayoutProperty({ categories: ["places"] }, "text-size", 16);
+```
+
+`map.getLegend()` returns an entry for each category in the style: its `name`, the `layerIds`, whether it is `visible`, and a `color` that represents it, read from the style (or `null`). Pass categories to choose them and their order.
+
+```ts
+for (const { category, name, color, visible } of map.getLegend()) {
+  // e.g. a row with a swatch of `color` and a checkbox that calls `map.toggleVisibility(category)`
+}
+```
+
+The layers drawn by data layers (e.g. `PointLayer`) are left out: change them with the data layer. The visibility and properties set this way are part of the style, so they are reset when the style changes.
+
 ### Custom Events and Map Lifecycle
 
 #### Events
@@ -1599,6 +1633,18 @@ map.removeMarkers(); // all markers, or pass a list of ids
 
 Removing a marker plays its exit animation first, if it has one (see [Animations](#animations)). Pass `{ immediate: true }` to `removeMarker()` or `removeMarkers()` to remove markers straight away.
 
+To hide a marker without removing it, set `visible: false` or call `setVisible()`. A hidden marker fades out, and takes no part in collisions until it is shown again:
+
+```ts
+const marker = new Marker({ lngLat: [8.54, 47.37], visible: false });
+map.addMarker(marker); // added, but not shown
+
+marker.setVisible(true); // fades in
+marker.isVisible(); // true
+```
+
+A hidden marker pauses its idle animation, and is removed without its exit animation. A marker added hidden plays its enter animation when it is first shown. Hiding a marker closes its popup.
+
 > [!WARNING]
 > `marker.addTo(map)` is deprecated. It now delegates to `map.addMarker(marker)` and logs a one-time warning. Use `map.addMarker()` instead.
 
@@ -1644,7 +1690,18 @@ new Marker({ url: "https://example.com/icon.svg" });
 new Marker({ element: myElement });
 ```
 
-With `element`, the shape and size options do not apply. The colour and shadow options are set on the element as CSS custom properties, so its own styles can use them.
+A marker shows one content at a time. Change the icon with `setIcon()`: it replaces text, an image or template content, and `setContent()` replaces the icon. Clearing the icon brings back the shape's default content:
+
+```ts
+marker.setIcon("star");
+marker.getIcon(); // "star"
+marker.setContent("A1"); // the text replaces the icon
+marker.setIcon(undefined); // clears the icon
+```
+
+The icon is drawn in the `contentColor`, at 16, 12 and 8 px for the `l`, `m` and `s` sizes. `xs` markers show no content.
+
+With `element`, the shape and size options and `setIcon()` do not apply. The colour and shadow options are set on the element as CSS custom properties, so its own styles can use them.
 
 The element is the marker's root, which `getElement()` returns. The SDK applies the rotation, scale and lift (from the options, the setters, transitions and animations) to the element itself, after MapLibre's positioning `transform`.
 
@@ -1962,6 +2019,8 @@ const quakes = new PointLayer({
   },
 });
 ```
+
+`marker` and `clusterMarker` take a marker's visual options, as `Marker.getStyle()` returns them: `shape`, `size`, the colours, `outline`, `shadow`, `opacity`, and `content` or `icon`. A `label` replaces the marker's `content` or `icon`.
 
 Each distinct label is drawn as its own image, so labels should have a modest number of distinct values. Marker interaction states, transitions and animations are not available in markers mode.
 

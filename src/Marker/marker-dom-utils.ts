@@ -35,6 +35,23 @@ import { Logger } from "../utils/Logger";
 
 const logger = new Logger("Marker");
 
+//#region Deferred shape SVG
+
+/**
+ * The content and outline of markers built at `xs`, keyed by wrapper. Such a marker gets its shape SVG
+ * only when it first grows out of `xs` (most never do), built from these options. Content, icon and
+ * outline updates made before then are recorded here.
+ */
+const deferredShapeOptions = new WeakMap<HTMLElement, MapTilerMarkerOptions>();
+
+/** Updates the options a marker built at `xs` will build its shape SVG from. No-op once the shape SVG exists. */
+function updateDeferredShapeOptions(wrapper: HTMLElement, update: (options: MapTilerMarkerOptions) => MapTilerMarkerOptions): void {
+  const options = deferredShapeOptions.get(wrapper);
+  if (options) deferredShapeOptions.set(wrapper, update(options));
+}
+
+//#endregion
+
 //#region Layout
 
 /** Everything content placement needs for one shape at one size. */
@@ -149,7 +166,12 @@ export function createMarkerElement(options: MapTilerMarkerOptions): HTMLDivElem
   if (options.opacity !== undefined) wrapper.style.opacity = String(options.opacity);
   if (options.name) wrapper.classList.add(options.name);
 
-  wrapper.appendChild(sizeKey === "xs" ? buildDotSvg(shapeKey) : buildShapeSvg(shapeKey, sizeKey, options));
+  if (sizeKey === "xs") {
+    wrapper.appendChild(buildDotSvg(shapeKey));
+    deferredShapeOptions.set(wrapper, options);
+  } else {
+    wrapper.appendChild(buildShapeSvg(shapeKey, sizeKey, options));
+  }
 
   if (options.debug) applyDebug(wrapper, true);
 
@@ -235,6 +257,7 @@ export function updateMarkerElement(element: HTMLElement, props: PendingMarkerUp
   }
 
   if ("outline" in props) {
+    updateDeferredShapeOptions(wrapper, (options) => ({ ...options, outline: props.outline }));
     const outerPath = wrapper.querySelector<SVGGeometryElement>(".marker-outer");
     if (props.outline) {
       const width = props.outline === true ? DEFAULT_OUTLINE_WIDTH : props.outline;
@@ -294,6 +317,11 @@ export function updateMarkerElement(element: HTMLElement, props: PendingMarkerUp
     applyShape(wrapper, props.shape ?? DEFAULT_SHAPE);
   }
 
+  // after size and shape, so the icon is drawn into the shape SVG of the size and shape this update ends at
+  if ("icon" in props) {
+    applyIcon(wrapper, props.icon);
+  }
+
   if ("debug" in props) {
     applyDebug(wrapper, Boolean(props.debug));
   }
@@ -333,7 +361,11 @@ function getShapeSvg(wrapper: HTMLElement): SVGSVGElement | null {
  */
 function applyContent(wrapper: HTMLElement, value: string | undefined): void {
   const svg = getShapeSvg(wrapper);
-  if (!svg) return;
+  if (!svg) {
+    // as below: text replaces any content, a clear removes only text (an icon, image or template takes precedence over it)
+    updateDeferredShapeOptions(wrapper, (options) => (value ? { outline: options.outline, content: value } : { ...options, content: undefined }));
+    return;
+  }
 
   const existing = svg.querySelector(".marker-content");
   const layout = getSvgLayout(svg);
@@ -354,6 +386,45 @@ function applyContent(wrapper: HTMLElement, value: string | undefined): void {
   existing?.remove();
   setInnerFillHidden(svg, false); // an image may have hidden it
   appendTextContent(svg, value, layout);
+}
+
+//#endregion
+
+//#region applyIcon
+
+/**
+ * Applies an icon update to a live marker. An icon replaces any other
+ * content (text, image or template content, or the shape's default icon).
+ * A clear removes only an icon set by the user, and restores the shape's
+ * default icon; other content stays.
+ * @param wrapper - The marker wrapper element.
+ * @param icon - Built-in icon name, or `undefined` to clear the icon.
+ */
+function applyIcon(wrapper: HTMLElement, icon: MapTilerMarkerIcon | undefined): void {
+  const svg = getShapeSvg(wrapper);
+  if (!svg) {
+    // as below: an icon replaces any content, a clear removes only an icon and leaves the default content
+    updateDeferredShapeOptions(wrapper, (options) => (icon ? { outline: options.outline, icon } : options.icon ? { outline: options.outline } : options));
+    return;
+  }
+
+  const existing = svg.querySelector(".marker-content");
+  const layout = getSvgLayout(svg);
+  const existingIcon = existing instanceof SVGGElement && !existing.classList.contains(DEFAULT_CONTENT_CLASSNAME) ? existing.dataset.icon : undefined;
+
+  if (!icon) {
+    if (!existingIcon) return;
+    existing?.remove();
+    ensureDefaultContent(svg, layout);
+    return;
+  }
+
+  if (existingIcon === icon) return;
+
+  existing?.remove();
+  setInnerFillHidden(svg, false); // an image may have hidden it
+  // an unknown icon draws nothing: fall back to the shape's default icon
+  if (!appendIconContent(svg, icon, layout)) ensureDefaultContent(svg, layout);
 }
 
 //#endregion
@@ -386,9 +457,10 @@ function applySize(wrapper: HTMLElement, size: MapTilerMarkerSize): void {
   const shapeKey = getWrapperShape(wrapper);
 
   if (!shapeSvg) {
-    // marker was constructed at xs size — no shape SVG to restore, build fresh
-    // (content not reconstructed here)
-    wrapper.appendChild(buildShapeSvg(shapeKey, size));
+    // marker built at xs size, growing out of it for the first time: build its shape SVG, with the content it has
+    // now. From here on the shape SVG is kept, hidden while at xs
+    wrapper.appendChild(buildShapeSvg(shapeKey, size, deferredShapeOptions.get(wrapper)));
+    deferredShapeOptions.delete(wrapper);
     return;
   }
 
@@ -507,7 +579,7 @@ function applyShape(wrapper: HTMLElement, shape: MapTilerMarkerShape): void {
   if (dotSvg) orientDotColors(dotSvg, shape);
 
   // the shape SVG exists even at xs size (hidden behind the dot); a marker
-  // constructed at xs size has none, and gets its SVG built on the next size change
+  // constructed at xs size has none until it first grows, and gets it built then
   const existingSvg = getShapeSvg(wrapper);
   if (!existingSvg) return;
 

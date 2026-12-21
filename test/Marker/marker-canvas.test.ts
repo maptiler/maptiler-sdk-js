@@ -343,6 +343,25 @@ describe("drawMarkerCanvas content", () => {
     expect(callsOf(ctx, "fillText")).toHaveLength(1);
   });
 
+  it("draws an icon in place of text and of the default icon", () => {
+    const geometry = getShapeGeometry("maptiler", "m");
+    const { canvas } = drawMarkerCanvas({ shape: "maptiler", size: "m", icon: "star", content: "7", ...colors }, { pixelRatio: 1 });
+    const ctx = bodyContext(canvas);
+
+    const fills = callsOf(ctx, "fill");
+    expect(fills).toHaveLength(2 + geometry.inner.length);
+    expect(pathOf(fills[fills.length - 1])).toBe(getMarkerIconPath("star"));
+    expect(fills[fills.length - 1].fillStyle).toBe(colors.contentColor);
+    expect(callsOf(ctx, "fillText")).toHaveLength(0);
+  });
+
+  it("draws the default icon in place of an unknown icon", () => {
+    const { canvas } = drawMarkerCanvas({ shape: "maptiler", size: "m", icon: "bogus" as never }, { pixelRatio: 1 });
+    const fills = callsOf(bodyContext(canvas), "fill");
+
+    expect(pathOf(fills[fills.length - 1])).toBe(getMarkerIconPath("maptiler"));
+  });
+
   it("draws nothing over the fill of a shape without a default icon", () => {
     const { canvas } = drawMarkerCanvas({ shape: "circle", size: "m" }, { pixelRatio: 1 });
     const ctx = bodyContext(canvas);

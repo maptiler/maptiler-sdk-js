@@ -146,7 +146,10 @@ function drawShape(ctx: CanvasRenderingContext2D, shapeKey: MapTilerMarkerShape,
   for (const d of geometry.inner) ctx.fill(new Path2D(d));
 
   const { defaultIcon } = SHAPES[shapeKey];
-  if (style.content) {
+  // as on DOM markers: an icon in place of text, an unknown one falling back to the default content
+  if (style.icon && getMarkerIconPath(style.icon)) {
+    drawIconContent(ctx, style.icon, geometry, sizeKey, colors.contentColor);
+  } else if (style.content) {
     drawTextContent(ctx, style.content, geometry, sizeKey, colors.contentColor);
   } else if (defaultIcon) {
     drawIconContent(ctx, defaultIcon, geometry, sizeKey, colors.contentColor);

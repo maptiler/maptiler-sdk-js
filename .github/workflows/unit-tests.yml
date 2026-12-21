@@ -2,14 +2,7 @@ name: Unit tests
 
 on: 
   pull_request:
-    types: [opened, synchronize]
-    branches: [ main, next ]
-    paths:
-      - 'src/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig.json'
-      - 'vite.config-test.ts'
+    types: [opened, synchronize, reopened]
 
 
 jobs:

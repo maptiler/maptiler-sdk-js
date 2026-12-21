@@ -322,8 +322,8 @@ export type MarkerTransitionEventData = {
  * sized to the marker (16 / 12 / 8 px for `l` / `m` / `s`; `xs` shows no content).
  */
 export type MarkerContentTypeIcon = {
-  /** Name of a built-in icon. */
-  icon: MapTilerMarkerIcon;
+  /** Name of a built-in icon. Optional, so a {@link MarkerStyle} (whose `icon` may be unset) can be spread into marker options. */
+  icon?: MapTilerMarkerIcon;
   url?: never;
   template?: never;
   templateParams?: never;
@@ -390,8 +390,8 @@ export type MarkerContent = MarkerContentTypeNone | MarkerContentTypeIcon | Mark
 /** UI "state" types that can restyle a marker. */
 export type MapTilerMarkerUIStateName = "hover" | "focus" | "active" | "dragging";
 
-/** Property overrides applied while a UI state is active. Keys are any settable marker property (e.g. `shape`, `opacity`, `scale`). */
-export type UIStateSpec = Partial<MapTilerMarkerElementProps>;
+/** Property overrides applied while a UI state is active. Keys are any settable marker property (e.g. `shape`, `opacity`, `scale`), except `icon`. */
+export type UIStateSpec = Partial<Omit<MapTilerMarkerElementProps, "icon">>;
 
 /** Per-state property overrides, keyed by UI state name. */
 export type MapTilerMarkerUIStates = Partial<Record<MapTilerMarkerUIStateName, UIStateSpec>>;
@@ -441,6 +441,12 @@ export type MapTilerMarkerBaseOptions = Omit<MarkerOptions, "scale" | "opacity" 
   htmlAttributes?: Record<string, number | string>;
   /** 2-D scale of the marker as `[x, y]`. Defaults to `[1, 1]`. */
   scale?: Vector2;
+  /**
+   * Whether the marker is shown. Defaults to `true`. A hidden marker stays on
+   * the map, fades out like a marker hidden by a collision, and takes no part
+   * in collisions. Can also be changed later with `setVisible()`.
+   */
+  visible?: boolean;
   /** Rendering priority: higher wins collisions and stacks on top (`z-index`). */
   priority?: number;
   /** Lifecycle animations played as the marker enters, idles on, and exits the map. */
@@ -512,7 +518,10 @@ type MapTilerMarkerElementPropKeys =
   | "debug"
   | "priority";
 
-export type MapTilerMarkerElementProps = Pick<MapTilerMarkerBaseOptions, MapTilerMarkerElementPropKeys>;
+export type MapTilerMarkerElementProps = Pick<MapTilerMarkerBaseOptions, MapTilerMarkerElementPropKeys> & {
+  /** Built-in icon shown as the marker content — see {@link MarkerContentTypeIcon}. */
+  icon?: MapTilerMarkerIcon;
+};
 
 export type MapTilerMarkerOptions = MapTilerMarkerBaseOptions & MarkerContent;
 
@@ -525,7 +534,10 @@ export type MapTilerMarkerOptions = MapTilerMarkerBaseOptions & MarkerContent;
 export type MarkerStyle = Pick<
   MapTilerMarkerBaseOptions,
   "shape" | "size" | "outerColor" | "innerColor" | "contentColor" | "outline" | "outlineColor" | "shadow" | "opacity" | "content"
->;
+> & {
+  /** Built-in icon shown as the marker content, in place of `content`. */
+  icon?: MapTilerMarkerIcon;
+};
 
 /**
  * Batch of property updates waiting to be flushed to the DOM.

@@ -1,0 +1,11 @@
+{
+  "title": "Layer categories and legend",
+  "description": "Builds a legend of the style with `getLegend()`, toggles layer categories, and recolors the water with a layer query.",
+  "type": "example",
+  "topics": [
+    "styles"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
