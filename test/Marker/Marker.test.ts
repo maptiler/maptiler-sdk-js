@@ -272,6 +272,13 @@ describe("setIcon / getIcon", () => {
     expect(new Marker({ icon: "cafe" }).getIcon()).toBe("cafe");
   });
 
+  it("shows the icon, and keeps no text content, when the constructor is given both", () => {
+    const marker = new Marker({ shape: "circle", icon: "cafe", content: "AB" });
+    expect(marker.getIcon()).toBe("cafe");
+    expect(marker.getContent()).toBeUndefined();
+    expect(iconGroup(marker)?.dataset.icon).toBe("cafe");
+  });
+
   it("sets and returns the icon", () => {
     const marker = new Marker({ shape: "circle" });
     marker.setIcon("star");

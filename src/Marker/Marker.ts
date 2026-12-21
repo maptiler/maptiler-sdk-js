@@ -289,7 +289,8 @@ export class Marker extends MLMarker {
       outline: options.outline,
       opacity: options.opacity,
       title: options.title,
-      content: options.content,
+      // one content at a time: an icon is drawn in place of text content, so the text is not kept
+      content: options.icon ? undefined : options.content,
       icon: options.icon,
       htmlAttributes: options.htmlAttributes,
       rotation: options.rotation,
