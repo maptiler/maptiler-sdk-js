@@ -14,6 +14,7 @@
 - Warnings raised on every frame or restyle, and deprecation warnings, are logged only once.
 - Adds `marker.setIcon()` and `marker.getIcon()`, to change a marker's built-in icon after it is created. An icon replaces text, image (`url`) or template content, and text set with `setContent()` replaces the icon.
 - `marker.getStyle()` includes the marker's `icon`, and a `PointLayer` in `markers` mode takes an `icon` in `style.marker` and `style.clusterMarker`. A `label` replaces the icon.
+- Adds the `Marker` `visible` option (default `true`), `marker.setVisible()` and `marker.isVisible()`, to hide a marker without removing it. A hidden marker fades out like a marker hidden by a collision, and takes no part in collisions.
 
 ### ⚙️ Others
 - The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.

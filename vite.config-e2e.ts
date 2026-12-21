@@ -17,6 +17,8 @@ export default defineConfig({
         imageViewer: 'public/imageViewer.html',
         languageExpressions: 'public/languageExpressions.html',
         markers: 'public/markers.html',
+        markerVisibility: 'public/markerVisibility.html',
+        markerVisibilityEffects: 'public/markerVisibilityEffects.html',
       },
     },
   },

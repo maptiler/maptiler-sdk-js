@@ -276,8 +276,9 @@ class MarkerManagerImpl {
       state.previous.overlap.delete(marker.id);
       state.previous.proximity.delete(marker.id);
     }
-    // leave the marker in its natural state in case it is re-added elsewhere
-    marker[ApplyCollisionDisplayStateSymbol]("visible");
+    // leave the marker in its natural state in case it is re-added elsewhere —
+    // hidden for a marker hidden with `setVisible(false)`
+    marker[ApplyCollisionDisplayStateSymbol](marker.isVisible() ? "visible" : "hidden");
     this.invalidateCollisions(map);
 
     if (!options?.deferDetach) marker[DetachFromDOMSymbol]();
@@ -483,8 +484,9 @@ class MarkerManagerImpl {
    * are hidden outright — off screen there is nothing to show, and skipping
    * them keeps the pair scan and placement proportional to what is actually
    * visible. They rejoin (and fade back in) on the first pass that finds
-   * them near the viewport again. Consequence: collision events and
-   * `getCollisionGroups` only cover on-screen markers.
+   * them near the viewport again. Markers hidden with `setVisible(false)`
+   * are left out and hidden the same way. Consequence: collision events and
+   * `getCollisionGroups` only cover on-screen, visible markers.
    */
   private runCollisionPass(map: SDKMap): void {
     const state = this.collisionState.get(map);
@@ -506,8 +508,13 @@ class MarkerManagerImpl {
     };
 
     const entries: CollisionEntry[] = [];
-    const offscreen: Marker[] = [];
+    // hidden by `setVisible(false)` or off screen: left out of the pass and hidden
+    const excluded: Marker[] = [];
     for (const marker of index.values()) {
+      if (!marker.isVisible()) {
+        excluded.push(marker);
+        continue;
+      }
       const footprint = marker[CollisionFootprintSymbol]();
       const angle = (footprint.mapAligned ? bearing : 0) + footprint.rotation;
       // the box is rebuilt from a fresh projection every pass — the camera
@@ -515,7 +522,7 @@ class MarkerManagerImpl {
       const obb = computeMarkerOBB(map.project(marker.getLngLat()), footprint, angle);
       const bounds = obbToAABB(obb);
       if (!boundsIntersect(bounds, viewport)) {
-        offscreen.push(marker);
+        excluded.push(marker);
         continue;
       }
       entries.push({
@@ -528,7 +535,7 @@ class MarkerManagerImpl {
       });
     }
 
-    for (const marker of offscreen) {
+    for (const marker of excluded) {
       marker[ApplyCollisionDisplayStateSymbol]("hidden");
     }
 
