@@ -84,15 +84,19 @@ export class OutsideCutlineLayer implements CustomLayerInterface {
 
   public onAdd(map: MapSDK, gl: WebGLRenderingContext | WebGL2RenderingContext): void {
     this.map = map;
-    this.mesh = createObject3D({
-      gl,
-      vertexShaderSource,
-      fragmentShaderSource,
-      attributesKeys: ATTRIBUTES_KEYS,
-      uniformsKeys: UNIFORMS_KEYS,
-      // filled on the first render
-      vertices: [],
-    });
+    // null when the WebGL context is lost: nothing to draw until the layer is added to the restored context
+    this.mesh =
+      createObject3D({
+        gl,
+        vertexShaderSource,
+        fragmentShaderSource,
+        attributesKeys: ATTRIBUTES_KEYS,
+        uniformsKeys: UNIFORMS_KEYS,
+        // filled on the first render
+        vertices: [],
+      }) ?? undefined;
+    if (!this.mesh) return;
+
     this.imageRectBuffer = gl.createBuffer();
     this.geometryNeedsUpdate = true;
   }

@@ -1703,6 +1703,10 @@ The icon is drawn in the `contentColor`, at 16, 12 and 8 px for the `l`, `m` and
 
 With `element`, the shape and size options and `setIcon()` do not apply. The colour and shadow options are set on the element as CSS custom properties, so its own styles can use them.
 
+The element is the marker's root, which `getElement()` returns. The SDK applies the rotation, scale and lift (from the options, the setters, transitions and animations) to the element itself, after MapLibre's positioning `transform`.
+
+The SDK also sets these values on the element as the CSS custom properties `--marker-rotation` (`deg`), `--marker-scale-x`, `--marker-scale-y` and `--marker-lift` (`px`). They are read-only information for the element's own styles. Do not apply them to a `transform` as well, or the rotation, scale and lift occur twice.
+
 #### Collisions
 
 By default, markers are always shown even when they overlap. To declutter the map, choose what happens when markers collide. Where markers overlap, the one with the higher `priority` wins:

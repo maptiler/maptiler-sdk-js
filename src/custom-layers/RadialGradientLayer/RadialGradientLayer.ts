@@ -157,14 +157,18 @@ export class RadialGradientLayer implements CustomLayerInterface {
    */
   public onAdd(map: MapSDK, gl: WebGLRenderingContext | WebGL2RenderingContext): void {
     this.map = map;
-    this.plane = createObject3D({
-      gl,
-      vertexShaderSource,
-      fragmentShaderSource,
-      attributesKeys: ATTRIBUTES_KEYS,
-      uniformsKeys: UNIFORMS_KEYS,
-      vertices: VERTICES,
-    });
+    // null when the WebGL context is lost: nothing to draw. The map re-adds the layer once the context is restored
+    this.plane =
+      createObject3D({
+        gl,
+        vertexShaderSource,
+        fragmentShaderSource,
+        attributesKeys: ATTRIBUTES_KEYS,
+        uniformsKeys: UNIFORMS_KEYS,
+        vertices: VERTICES,
+      }) ?? undefined;
+
+    if (this.plane === undefined) return;
 
     void this.animateIn();
   }
@@ -293,8 +297,9 @@ export class RadialGradientLayer implements CustomLayerInterface {
       return;
     }
 
+    // not set up, as the WebGL context was lost when the layer was added
     if (this.plane === undefined) {
-      throw new Error("[RadialGradientLayer]: Plane is undefined");
+      return;
     }
 
     gl.disable(gl.DEPTH_TEST);
