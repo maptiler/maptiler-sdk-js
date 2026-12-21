@@ -1398,6 +1398,23 @@ describe("visible option / setVisible / isVisible", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, "false", 0, null])("setVisible(%j) is ignored, with a warning", (value) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const shown = new Marker({});
+    const hidden = new Marker({ visible: false });
+
+    shown.setVisible(value as unknown as boolean);
+    hidden.setVisible(value as unknown as boolean);
+
+    expect(shown.isVisible()).toBe(true);
+    expect(shown.getCollisionDisplayState()).toBe("visible");
+    expect(hidden.isVisible()).toBe(false);
+    expect(hidden.getCollisionDisplayState()).toBe("hidden");
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0][0]).toContain("[Marker][setVisible]");
+    warn.mockRestore();
+  });
+
   it("keeps the other properties while hidden", () => {
     const marker = new Marker({ shape: "circle", content: "A" });
     marker.setVisible(false);

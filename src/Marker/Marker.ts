@@ -649,9 +649,14 @@ export class Marker extends MLMarker {
    *
    * Hiding the marker closes its popup, if open. Showing it does not reopen
    * the popup.
-   * @param visible - `true` to show the marker, `false` to hide it.
+   * @param visible - `true` to show the marker, `false` to hide it. Other values are ignored, with a warning.
    */
   setVisible(visible: boolean): this {
+    // untyped callers: `setVisible()` or `setVisible("false")` would otherwise hide or show the marker by accident
+    if (typeof visible !== "boolean") {
+      logger.scope("setVisible").warn(`Expected a boolean, got ${typeof visible} \`${String(visible)}\`. Ignored.`);
+      return this;
+    }
     if (visible === this.visible) return this;
     this.visible = visible;
 
