@@ -961,6 +961,147 @@ describe("Lifecycle animations", () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(seen[seen.length - 1]).toBe(1);
   });
+
+  describe("with setVisible", () => {
+    const ANIMATIONS = { enter: { preset: "fade", duration: 20 }, idle: { preset: "pulsescale", duration: 20 } } as const;
+
+    // idle loops forever in the shared AnimationManager: remove every marker, even when a test fails
+    const live: Marker[] = [];
+    afterEach(() => {
+      for (const marker of live.splice(0)) marker.remove();
+    });
+
+    // note: `idleanimationstart` fires on the first frame of each loop
+    function spyLifecycle(marker: Marker) {
+      live.push(marker);
+      const spies = { enterStart: vi.fn(), enterEnd: vi.fn(), idleStart: vi.fn(), idleEnd: vi.fn(), exitStart: vi.fn() };
+      marker.on("enteranimationstart", spies.enterStart);
+      marker.on("enteranimationend", spies.enterEnd);
+      marker.on("idleanimationstart", spies.idleStart);
+      marker.on("idleanimationend", spies.idleEnd);
+      marker.on("exitanimationstart", spies.exitStart);
+      return spies;
+    }
+
+    function unregisteredMarker(options: ConstructorParameters<typeof Marker>[0]) {
+      const marker = new Marker(options);
+      marker.setLngLat([0, 0]);
+      return marker;
+    }
+
+    it("plays neither enter nor idle for a marker added hidden", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = unregisteredMarker({ visible: false, animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+
+      MarkerManager.register(marker, map);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(spies.enterStart).not.toHaveBeenCalled();
+      expect(spies.idleStart).not.toHaveBeenCalled();
+    });
+
+    it("plays enter on the first setVisible(true), then starts idle", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = unregisteredMarker({ visible: false, animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+      MarkerManager.register(marker, map);
+
+      marker.setVisible(true);
+      expect(spies.enterStart).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(200);
+      expect(spies.enterEnd).toHaveBeenCalledTimes(1);
+      expect(spies.idleStart).toHaveBeenCalled();
+      expect(spies.idleStart.mock.invocationCallOrder[0]).toBeGreaterThan(spies.enterEnd.mock.invocationCallOrder[0]);
+      expect(marker.getElement().style.opacity).not.toBe("0");
+    });
+
+    it("plays enter only once", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = registeredMarker(map, { animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+      await vi.advanceTimersByTimeAsync(200);
+
+      marker.setVisible(false);
+      marker.setVisible(true);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(spies.enterStart).not.toHaveBeenCalled();
+      expect(spies.idleStart).toHaveBeenCalled();
+    });
+
+    it("stops idle while hidden, restoring the animated value, and restarts it when shown", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = registeredMarker(map, { scale: [2, 2], animations: { idle: { preset: "pulsescale", duration: 100 } } });
+      const spies = spyLifecycle(marker);
+      // mid-pulse: pulsescale rests for the first 40% of the loop
+      await vi.advanceTimersByTimeAsync(50);
+      expect(marker.getScale()).not.toEqual([2, 2]);
+
+      marker.setVisible(false);
+      expect(spies.idleEnd).toHaveBeenCalledTimes(1);
+      expect(marker.getScale()).toEqual([2, 2]);
+
+      spies.idleStart.mockClear();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(spies.idleStart).not.toHaveBeenCalled();
+
+      marker.setVisible(true);
+      await vi.advanceTimersByTimeAsync(20);
+      expect(spies.idleStart).toHaveBeenCalled();
+    });
+
+    it("does not start idle when hidden while enter plays, but does on the next show", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = unregisteredMarker({ animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+      MarkerManager.register(marker, map);
+
+      marker.setVisible(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(spies.enterEnd).toHaveBeenCalledTimes(1);
+      expect(spies.idleStart).not.toHaveBeenCalled();
+
+      marker.setVisible(true);
+      await vi.advanceTimersByTimeAsync(20);
+      expect(spies.idleStart).toHaveBeenCalled();
+    });
+
+    it("lets enter finish, then starts idle, when hidden and shown again while enter plays", async () => {
+      vi.useFakeTimers();
+      const map = createMockMap();
+      const marker = unregisteredMarker({ animations: ANIMATIONS });
+      const spies = spyLifecycle(marker);
+      MarkerManager.register(marker, map);
+
+      marker.setVisible(false);
+      marker.setVisible(true);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(spies.enterStart).toHaveBeenCalledTimes(1);
+      expect(spies.enterEnd).toHaveBeenCalledTimes(1);
+      expect(spies.idleStart.mock.invocationCallOrder[0]).toBeGreaterThan(spies.enterEnd.mock.invocationCallOrder[0]);
+      // idle started once, from enter: a restart would have stopped it first
+      expect(spies.idleEnd).not.toHaveBeenCalled();
+    });
+
+    it("removes a hidden marker at once, without its exit animation", () => {
+      const map = createMockMap();
+      const marker = registeredMarker(map, { visible: false, animations: { exit: { preset: "fade", duration: 30 } } });
+      const spies = spyLifecycle(marker);
+
+      marker.remove();
+
+      expect(spies.exitStart).not.toHaveBeenCalled();
+      expect(marker.getElement().isConnected).toBe(false);
+    });
+  });
 });
 
 //#endregion
