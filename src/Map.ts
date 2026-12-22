@@ -1382,6 +1382,9 @@ export class Map extends MapMLGL {
     style: null | ReferenceMapStyle | MapStyleVariant | StyleSpecification | StyleSpecificationWithMetaData | string,
     options?: StyleSwapOptions & StyleOptions,
   ): this {
+    // MapLibre calls `setStyle(null)` from `remove()` to tear the style down
+    if (style === null) return super.setStyle(null, options);
+
     this.originalLabelStyle.clear();
     this.minimap?.setStyle(style);
 

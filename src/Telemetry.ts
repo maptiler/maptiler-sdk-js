@@ -25,7 +25,8 @@ export class Telemetry {
 
     setTimeout(
       async () => {
-        if (!config.telemetry) {
+        // A removed map has no style left to read the metrics from
+        if (!config.telemetry || this.map._removed) {
           return;
         }
         const endpointURL = this.preparePayload();

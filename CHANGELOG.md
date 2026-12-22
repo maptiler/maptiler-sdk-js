@@ -16,6 +16,9 @@
 - `marker.getStyle()` includes the marker's `icon`, and a `PointLayer` in `markers` mode takes an `icon` in `style.marker` and `style.clusterMarker`. A `label` replaces the icon.
 - Adds the `Marker` `visible` option (default `true`), `marker.setVisible()` and `marker.isVisible()`, to hide a marker without removing it. A hidden marker fades out like a marker hidden by a collision, and takes no part in collisions.
 
+### 🐛 Bug Fixes
+- Fixes `map.remove()` putting the default style back instead of tearing the style down, which requested that style and sent telemetry for a removed map. `map.setStyle(null)` now clears the style, as in MapLibre.
+
 ### ⚙️ Others
 - The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.
 - "Using N workers for experimental tile preloading" is now an info message, not logged unless `config.logLevel` is `"info"` or `"debug"`.
