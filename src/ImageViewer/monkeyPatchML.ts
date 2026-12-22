@@ -49,29 +49,40 @@ function projectToWorldCoordinates(worldSize: number, lnglat: LngLat): Point {
   return new Point(mercatorXfromLng(lnglat.lng) * worldSize, mercatorYfromLat(lat) * worldSize);
 }
 
-export function overpanningUnderzoomingTransformConstrain(this: Map["_camera"]["transform"], lngLat: LngLat, zoom: number, allowZoomIn = true): { center: LngLat; zoom: number } {
-  zoom = clamp(zoom, this.minZoom, this.maxZoom);
+/**
+ * The camera state the constrain reads: the zoom range, the bounds, the tile size and the size of the map.
+ */
+export type ConstrainCameraState = Pick<Map["_camera"]["renderedState"], "minZoom" | "maxZoom" | "lngRange" | "latRange" | "tileSize" | "width" | "height">;
+
+/**
+ * Constrains the center and the zoom so the image can be panned until its edges reach the center of the viewport,
+ * and zoomed out until it fills half of the viewport.
+ *
+ * MapLibre calls a `transformConstrain` function with the center and the zoom only, so the caller gives the camera state.
+ */
+export function overpanningUnderzoomingTransformConstrain(camera: ConstrainCameraState, lngLat: LngLat, zoom: number, allowZoomIn = true): { center: LngLat; zoom: number } {
+  zoom = clamp(zoom, camera.minZoom, camera.maxZoom);
   const result = {
     center: new LngLat(lngLat.lng, lngLat.lat),
     zoom,
   };
 
-  let lngRange = this.lngRange as [number, number] | null;
-  const latRange = this.latRange as [number, number] | null;
+  let lngRange = camera.lngRange;
+  const latRange = camera.latRange;
 
   if (lngRange === null) {
     const almost180 = 180 - 1e-10;
     lngRange = [-almost180, almost180];
   }
 
-  const worldSize = this.tileSize * zoomScale(result.zoom); // A world size for the requested zoom level, not the current world size
+  const worldSize = camera.tileSize * zoomScale(result.zoom); // A world size for the requested zoom level, not the current world size
   let minY = 0;
   let maxY = worldSize;
   let minX = 0;
   let maxX = worldSize;
   let scaleY = 0;
   let scaleX = 0;
-  const { x: screenWidth, y: screenHeight } = this.size;
+  const { width: screenWidth, height: screenHeight } = camera;
 
   const underzoom = 0.5;
 
@@ -100,7 +111,7 @@ export function overpanningUnderzoomingTransformConstrain(this: Map["_camera"]["
   if (scale && allowZoomIn) {
     // zoom in to exclude all beyond the given lng/lat ranges,
     // then constrain the center at the new zoom (without zooming in again, which could loop on rounding errors)
-    return overpanningUnderzoomingTransformConstrain.call(this, lngLat, result.zoom + scaleZoom(scale), false);
+    return overpanningUnderzoomingTransformConstrain(camera, lngLat, result.zoom + scaleZoom(scale), false);
   }
 
   // Keep the viewport center within the bounds, so the bounds edges can be panned at most to the center of the viewport.
