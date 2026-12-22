@@ -122,12 +122,12 @@
     "vitest": "^5.0.4"
   },
   "dependencies": {
-    "@maplibre/maplibre-gl-style-spec": "^26.4.4",
+    "@maplibre/maplibre-gl-style-spec": "^27.6.0",
     "@maptiler/client": "^3.3.0",
     "events": "^3.3.0",
     "gl-matrix": "^3.4.4",
     "js-base64": "^3.7.7",
-    "maplibre-gl": "6.16.0",
+    "maplibre-gl": "6.23.1",
     "uuid": "^14.0.0"
   }
 }
