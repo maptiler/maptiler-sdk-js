@@ -142,15 +142,12 @@ export const anchorTranslate: Record<PositionAnchor, string> = {
  * @param {Marker} marker - The Marker instance to patch.
  */
 export function monkeyPatchMarkerInstanceToRemoveWrapping(marker: Marker) {
-  // Mirrors MapLibre v6's `Marker._update`, minus the `smartWrap` of `_lngLat`.
+  // Mirrors MapLibre v6's `Marker._update`, minus the `smartWrap` of `_lngLat` and the terrain elevation.
+  // The image viewer has no terrain, so the flat position and the position are the same.
   function update(this: Marker, e?: Parameters<Marker["_update"]>[0]) {
     if (!this._map) return;
 
     this._flatPos = this._pos = this._map.project(this._lngLat)._add(this._offset);
-    if (this._map.terrain) {
-      // `map.transform` was removed from the public API in MapLibre v6
-      this._flatPos = this._map._camera.transform.locationToScreenPoint(this._lngLat)._add(this._offset);
-    }
 
     let rotation = "";
     if (this._rotationAlignment === "viewport" || this._rotationAlignment === "auto") {
