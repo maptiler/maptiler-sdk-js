@@ -701,6 +701,11 @@ export class Map extends MapMLGL {
   }
 
   private options: MapOptions;
+  /**
+   * The transformRequest function given with the map option or `setTransformRequest()`, before it is combined
+   * with the MapTiler Cloud one.
+   */
+  private userTransformRequest: RequestTransformFunction | null = null;
   private tilePreloader?: TilePreloader;
   private isTerrainEnabled = false;
   private terrainExaggeration = 1;
@@ -790,6 +795,7 @@ export class Map extends MapMLGL {
     this.getContainer().classList.add("maptiler-map");
 
     this.options = options;
+    this.userTransformRequest = options.transformRequest ?? null;
 
     this.setStyle(style);
 
@@ -2617,8 +2623,34 @@ export class Map extends MapMLGL {
    *  map.setTransformRequest((url: string, resourceType: string) => {});
    */
   override setTransformRequest(transformRequest: RequestTransformFunction): this {
+    this.userTransformRequest = transformRequest;
     super.setTransformRequest(combineTransformRequest(transformRequest));
     return this;
+  }
+
+  /**
+   * Returns the function the map runs before it makes a request for an external URL, as set with the
+   * `transformRequest` map option or {@link Map.setTransformRequest}, or `null` if there is none.
+   *
+   * The returned function does not add the MapTiler Cloud API key and session. The map adds them to the
+   * requests of any function given to {@link Map.setTransformRequest}, so a function that wraps the returned one
+   * does not add them twice.
+   *
+   * @returns {RequestTransformFunction | null} The function, or `null`.
+   *
+   * @example
+   * ```ts
+   * const previous = map.getTransformRequest();
+   * map.setTransformRequest((url, resourceType) => {
+   *   if (url.startsWith("https://tiles.example.com/")) {
+   *     return { url, headers: { "X-Api-Key": "my-key" } };
+   *   }
+   *   return previous ? previous(url, resourceType) : { url };
+   * });
+   * ```
+   */
+  override getTransformRequest(): RequestTransformFunction | null {
+    return this.userTransformRequest;
   }
 
   /**
