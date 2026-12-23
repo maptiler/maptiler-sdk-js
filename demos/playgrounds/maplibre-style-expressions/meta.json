@@ -1,0 +1,11 @@
+{
+  "title": "MapLibre: Style expressions",
+  "description": "Tries the distance-from-camera (6.23), pitch and bearing (6.21) label filters, and compares color interpolation in RGB, Lab, HCL, OKLab and OKLCH (6.19).",
+  "type": "playground",
+  "topics": [
+    "maplibre"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}

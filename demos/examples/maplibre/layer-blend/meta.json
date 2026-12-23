@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: Layer blend modes",
+  "description": "Multiplies a satellite raster with the map under it, with the layer blend modes added in MapLibre GL JS 6.18 and 6.20.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "styles"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}

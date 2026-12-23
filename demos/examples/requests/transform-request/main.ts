@@ -36,11 +36,15 @@ createGui("Transform request")
   .add(params, "style", styleIds)
   .onChange((style: string) => map.setStyle(style));
 
-// This will end up being used instead of the one defined in the constructor
-map.setTransformRequest((url: string) => {
-  const reqUrl = new URL(url);
+// A function set later replaces the one of the constructor. To keep it, wrap the function `getTransformRequest()`
+// returns (MapLibre GL JS 6.19): both params are then added. The MapTiler API key is added to the requests either way.
+const previousTransformRequest = map.getTransformRequest();
+map.setTransformRequest(async (url, resourceType) => {
+  const previous = previousTransformRequest ? await previousTransformRequest(url, resourceType) : undefined;
+  const reqUrl = new URL(previous?.url ?? url);
   reqUrl.searchParams.append("some-extra-param-two", "some-extra-value-two");
   return {
+    ...previous,
     url: reqUrl.href,
   };
 });

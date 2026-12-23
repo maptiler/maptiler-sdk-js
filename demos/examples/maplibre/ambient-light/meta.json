@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: Ambient light",
+  "description": "Lights the 3D buildings with an ambient light, new in MapLibre GL JS 6.23.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "3d"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}

@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: Fog",
+  "description": "Draws the fog of the sky on a pitched mercator map without terrain, new in MapLibre GL JS 6.22.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "sky"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}

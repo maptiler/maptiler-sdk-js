@@ -1,9 +1,10 @@
 {
   "title": "Transform request",
-  "description": "Changes outgoing map requests with `transformRequest`.",
+  "description": "Changes outgoing map requests with `transformRequest`, and wraps the current function with `getTransformRequest()`.",
   "type": "example",
   "topics": [
-    "requests"
+    "requests",
+    "maplibre"
   ],
   "createdWith": "3.2.4",
   "lastCheckedWith": null,

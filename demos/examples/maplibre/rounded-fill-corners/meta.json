@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: Rounded fill corners",
+  "description": "Rounds the corners of every fill of the style with fill-rounded-corner-distance, new in MapLibre GL JS 6.21.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "styles"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}

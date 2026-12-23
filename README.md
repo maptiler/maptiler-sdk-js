@@ -360,6 +360,7 @@ Use only these labels in `topics`. Add a label here before using it.
 - `halo`
 - `image-viewer`
 - `language`
+- `maplibre`
 - `markers`
 - `performance`
 - `requests`
@@ -384,12 +385,21 @@ Use only these labels in `topics`. Add a label here before using it.
 | [Simple map](./demos/examples/getting-started/simple) | A map with the Streets v4 style. | `getting-started` | 5.0.0-rc.4 | Not yet |
 | [Image viewer](./demos/examples/image-viewer/image-viewer) | Displays a tiled, non-georeferenced image with markers. | `image-viewer` `markers` | 3.8.0-rc.9 | Not yet |
 | [Language changes](./demos/examples/language/language-changes) | Switches the map language at runtime. | `language` | 3.5.1-rc1 | Not yet |
+| [MapLibre: Ambient light](./demos/examples/maplibre/ambient-light) | Lights the 3D buildings with an ambient light, new in MapLibre GL JS 6.23. | `maplibre` `3d` | 5.2.0 | Not yet |
+| [MapLibre: Distance from camera filter](./demos/examples/maplibre/distance-from-camera-filter) | Hides the labels far from the camera of a pitched map with the distance-from-camera filter, new in MapLibre GL JS 6.23. | `maplibre` `styles` | 5.2.0 | Not yet |
+| [MapLibre: Extrusion ambient occlusion](./demos/examples/maplibre/extrusion-ambient-occlusion) | Darkens the walls of the 3D buildings near the ground, with the wall ambient occlusion new in MapLibre GL JS 6.23. | `maplibre` `3d` | 5.2.0 | Not yet |
+| [MapLibre: Data-driven extrusion opacity](./demos/examples/maplibre/extrusion-opacity) | Sets the opacity of each 3D block from its height, as fill-extrusion-opacity is data-driven since MapLibre GL JS 6.20. | `maplibre` `3d` | 5.2.0 | Not yet |
+| [MapLibre: Fog](./demos/examples/maplibre/fog) | Draws the fog of the sky on a pitched mercator map without terrain, new in MapLibre GL JS 6.22. | `maplibre` `sky` | 5.2.0 | Not yet |
+| [MapLibre: Layer blend modes](./demos/examples/maplibre/layer-blend) | Multiplies a satellite raster with the map under it, with the layer blend modes added in MapLibre GL JS 6.18 and 6.20. | `maplibre` `styles` | 5.2.0 | Not yet |
+| [MapLibre: OKLCH colors](./demos/examples/maplibre/oklch-colors) | Colors a row of squares with oklch() colors and interpolate-oklch, new in MapLibre GL JS 6.19. | `maplibre` `styles` | 5.2.0 | Not yet |
+| [MapLibre: Pitch and bearing filters](./demos/examples/maplibre/pitch-bearing-filter) | Shows the labels of points of interest only on a flat map and the road labels only facing north, with the pitch and bearing filters new in MapLibre GL JS 6.21. | `maplibre` `styles` | 5.2.0 | Not yet |
+| [MapLibre: Rounded fill corners](./demos/examples/maplibre/rounded-fill-corners) | Rounds the corners of every fill of the style with fill-rounded-corner-distance, new in MapLibre GL JS 6.21. | `maplibre` `styles` | 5.2.0 | Not yet |
 | [Marker altitude](./demos/examples/markers/altitude) | Raises two draggable markers to 1,300 m above sea level over the terrain, with ground lines (experimental). | `markers` | 5.0.0-beta.m-r.1 | Not yet |
 | [Styled marker](./demos/examples/markers/styled-marker) | Puts a marker on the map and sets its shape and colors. | `markers` | 5.0.0-rc.4 | Not yet |
 | [Marker UI states](./demos/examples/markers/ui-states) | Markers that change their look on hover, focus, press and drag. | `markers` | 5.0.0-beta.m-r.1 | Not yet |
 | [Tile preloading: bounds](./demos/examples/performance/tile-preloading-bounds) | Preloads the tiles of a region with `experimental_preloadTilesForBounds`, then jumps there. Toggle preloading off to compare. | `performance` | 4.1.0 | Not yet |
 | [Tile preloading: flyTo](./demos/examples/performance/tile-preloading-flyto) | Preloads the tiles along a `flyTo` path with `experimental_preload` before the flight starts. Toggle preloading off to compare. | `performance` | 4.1.0 | Not yet |
-| [Transform request](./demos/examples/requests/transform-request) | Changes outgoing map requests with `transformRequest`. | `requests` | 3.2.4 | Not yet |
+| [Transform request](./demos/examples/requests/transform-request) | Changes outgoing map requests with `transformRequest`, and wraps the current function with `getTransformRequest()`. | `requests` `maplibre` | 3.2.4 | Not yet |
 | [Sky: day](./demos/examples/sky/day) | Configures the sky on a daytime outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Sky: night](./demos/examples/sky/night) | Configures the sky on a dark outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Space & halo: simple](./demos/examples/space/orbiting-globe) | A globe turning against a starry space background, with the default halo. | `space` `halo` | 5.0.0-rc.4 | Not yet |

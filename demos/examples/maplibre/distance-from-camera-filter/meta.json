@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: Distance from camera filter",
+  "description": "Hides the labels far from the camera of a pitched map with the distance-from-camera filter, new in MapLibre GL JS 6.23.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "styles"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
