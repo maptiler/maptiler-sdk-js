@@ -385,6 +385,7 @@ Use only these labels in `topics`. Add a label here before using it.
 | [Simple map](./demos/examples/getting-started/simple) | A map with the Streets v4 style. | `getting-started` | 5.0.0-rc.4 | Not yet |
 | [Image viewer](./demos/examples/image-viewer/image-viewer) | Displays a tiled, non-georeferenced image with markers. | `image-viewer` `markers` | 3.8.0-rc.9 | Not yet |
 | [Language changes](./demos/examples/language/language-changes) | Switches the map language at runtime. | `language` | 3.5.1-rc1 | Not yet |
+| [MapLibre: Ambient light](./demos/examples/maplibre/ambient-light) | Lights the 3D buildings with an ambient light, new in MapLibre GL JS 6.23. | `maplibre` `3d` | 5.2.0 | Not yet |
 | [MapLibre: Fog](./demos/examples/maplibre/fog) | Draws the fog of the sky on a pitched mercator map without terrain, new in MapLibre GL JS 6.22. | `maplibre` `sky` | 5.2.0 | Not yet |
 | [Marker altitude](./demos/examples/markers/altitude) | Raises two draggable markers to 1,300 m above sea level over the terrain, with ground lines (experimental). | `markers` | 5.0.0-beta.m-r.1 | Not yet |
 | [Styled marker](./demos/examples/markers/styled-marker) | Puts a marker on the map and sets its shape and colors. | `markers` | 5.0.0-rc.4 | Not yet |
