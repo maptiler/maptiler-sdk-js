@@ -1,0 +1,11 @@
+{
+  "title": "MapLibre: Fill styling",
+  "description": "Tries rounded fill corners (6.21) and the raster, line and fill layer blend modes (6.18 and 6.20) on the layers of the style.",
+  "type": "playground",
+  "topics": [
+    "maplibre"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
