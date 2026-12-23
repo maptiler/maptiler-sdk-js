@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: OKLCH colors",
+  "description": "Colors a row of squares with oklch() colors and interpolate-oklch, new in MapLibre GL JS 6.19.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "styles"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
