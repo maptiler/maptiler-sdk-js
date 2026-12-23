@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: Data-driven extrusion opacity",
+  "description": "Sets the opacity of each 3D block from its height, as fill-extrusion-opacity is data-driven since MapLibre GL JS 6.20.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "3d"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
