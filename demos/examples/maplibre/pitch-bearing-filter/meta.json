@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: Pitch and bearing filters",
+  "description": "Shows the labels of points of interest only on a flat map and the road labels only facing north, with the pitch and bearing filters new in MapLibre GL JS 6.21.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "styles"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
