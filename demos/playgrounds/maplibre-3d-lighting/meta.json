@@ -1,0 +1,11 @@
+{
+  "title": "MapLibre: 3D lighting",
+  "description": "Tunes the light of 3D buildings: directional and ambient light (6.23), wall ambient occlusion (6.23) and data-driven extrusion opacity (6.20).",
+  "type": "playground",
+  "topics": [
+    "maplibre"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
