@@ -386,6 +386,7 @@ Use only these labels in `topics`. Add a label here before using it.
 | [Image viewer](./demos/examples/image-viewer/image-viewer) | Displays a tiled, non-georeferenced image with markers. | `image-viewer` `markers` | 3.8.0-rc.9 | Not yet |
 | [Language changes](./demos/examples/language/language-changes) | Switches the map language at runtime. | `language` | 3.5.1-rc1 | Not yet |
 | [MapLibre: Ambient light](./demos/examples/maplibre/ambient-light) | Lights the 3D buildings with an ambient light, new in MapLibre GL JS 6.23. | `maplibre` `3d` | 5.2.0 | Not yet |
+| [MapLibre: Distance from camera filter](./demos/examples/maplibre/distance-from-camera-filter) | Hides the labels far from the camera of a pitched map with the distance-from-camera filter, new in MapLibre GL JS 6.23. | `maplibre` `styles` | 5.2.0 | Not yet |
 | [MapLibre: Extrusion ambient occlusion](./demos/examples/maplibre/extrusion-ambient-occlusion) | Darkens the walls of the 3D buildings near the ground, with the wall ambient occlusion new in MapLibre GL JS 6.23. | `maplibre` `3d` | 5.2.0 | Not yet |
 | [MapLibre: Data-driven extrusion opacity](./demos/examples/maplibre/extrusion-opacity) | Sets the opacity of each 3D block from its height, as fill-extrusion-opacity is data-driven since MapLibre GL JS 6.20. | `maplibre` `3d` | 5.2.0 | Not yet |
 | [MapLibre: Fog](./demos/examples/maplibre/fog) | Draws the fog of the sky on a pitched mercator map without terrain, new in MapLibre GL JS 6.22. | `maplibre` `sky` | 5.2.0 | Not yet |
