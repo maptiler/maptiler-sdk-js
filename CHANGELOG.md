@@ -19,6 +19,8 @@
 ### ⚙️ Others
 - The warnings that were only logged in development builds of the SDK are now debug messages, which `config.logLevel = "debug"` shows.
 - "Using N workers for experimental tile preloading" is now an info message, not logged unless `config.logLevel` is `"info"` or `"debug"`.
+- Bumps `maplibre-gl` to 6.23.1 and `@maplibre/maplibre-gl-style-spec` to 27.
+- `map.getTransformRequest()` returns the function given with the `transformRequest` option or `map.setTransformRequest()`, without the MapTiler Cloud API key and session handling, so a function that wraps it does not add them twice.
 
 
 ## 5.1.0

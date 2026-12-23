@@ -325,9 +325,9 @@ export class RadialGradientLayer implements CustomLayerInterface {
      * Billboard
      */
     const rotationMatrix = mat4.create();
-    // `map.transform` was removed from the public API in MapLibre v6 and `cameraPosition` has no public equivalent,
-    // so it is read from the camera's internal transform.
-    const cameraPos = this.map._camera.transform.cameraPosition;
+    // `cameraPosition` has no public equivalent, so it is read from the camera's internal projected camera.
+    // On the globe it is in the unit-sphere world space, the same space as the plane.
+    const cameraPos = this.map._camera.projectedCamera.cameraPosition;
     const forward = vec3.normalize(vec3.create(), cameraPos);
     const up = vec3.fromValues(0, 1, 0);
     const right = vec3.create();

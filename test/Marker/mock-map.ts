@@ -21,15 +21,22 @@ export function createMockMap() {
 
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
 
-  const transform = {
-    getCoveringTilesDetailsProvider: () => ({ allowWorldCopies: () => false }),
-    isLocationOccluded: () => false,
+  // The camera state MapLibre's Marker reads: a flat mercator camera of the canvas size, with one copy of the world,
+  // so locations are wrapped onto it and nothing is occluded without terrain.
+  const projectedCamera = {
+    projection: "mercator",
+    renderWorldCopies: false,
+    width: 800,
+    height: 600,
   };
 
   const map = {
     _ownerWindow: undefined,
-    // MapLibre v6 Marker reads the transform from `map._camera`
-    _camera: { transform },
+    _camera: {
+      projectedCamera,
+      renderedState: projectedCamera,
+      context: { worldCoordinateHelper: { wraps: true } },
+    },
     terrain: undefined as unknown,
     loaded: () => true,
     isMoving: () => false,
@@ -92,6 +99,8 @@ export function mercatorProjectionData(matrix: mat4): CustomLayerProjectionData 
     fallbackMatrix: projectionMatrix,
     projectionTransition: 0,
     tileMercatorCoords: [0, 0, 1, 1],
+    tileOrigin: [0, 0, 0, 0],
+    tileOriginPosition: [0, 0],
     clippingPlane: [0, 0, 0, 0],
     clipAntimeridian: false,
   };

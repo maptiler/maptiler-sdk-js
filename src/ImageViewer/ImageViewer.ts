@@ -122,7 +122,6 @@ const overrideOptions: Partial<MapOptions> = {
   terrain: false,
   space: false,
   halo: false,
-  transformConstrain: overpanningUnderzoomingTransformConstrain,
 };
 
 //#region imageViewerDefaultOptions
@@ -261,6 +260,13 @@ export default class ImageViewer extends Evented<ImageViewerEventType> {
     const sdkOptions = {
       ...this.options,
       ...overrideOptions,
+      // MapLibre gives the constrain function only the center and the zoom, so it reads the rest of the camera state
+      // from the map. While the map is created there is no map to read from yet, so the camera is not constrained.
+      transformConstrain: (lngLat: LngLat, zoom: number) => {
+        const sdk = this.sdk as Map | undefined;
+        if (!sdk) return { center: lngLat, zoom };
+        return overpanningUnderzoomingTransformConstrain(sdk._camera.renderedState, lngLat, zoom);
+      },
     };
 
     // we don't want to pass the center to the map instance

@@ -16,10 +16,12 @@ import { distancePoints, distancePointsTwo } from "../fixtures/animations/averag
 import { complexPath, simplifiedAt5Meters, simplifiedPathAt10Meters } from "../fixtures/animations/simplify-path.fixture";
 import { lerp } from "../../src/utils/math-utils";
 
+// The smoothing uses MapLibre's `LngLat.distanceTo`, whose floating point results change between MapLibre versions.
+// 1e-10 degrees is about 0.01 mm.
 expect.addEqualityTesters([
   (a: unknown, b: unknown): boolean | undefined => {
     if (typeof a === "number" && typeof b === "number") {
-      return Math.abs(a - b) < 1e-14;
+      return Math.abs(a - b) < 1e-10;
     }
   },
 ]);

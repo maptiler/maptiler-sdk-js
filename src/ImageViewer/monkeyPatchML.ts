@@ -49,29 +49,40 @@ function projectToWorldCoordinates(worldSize: number, lnglat: LngLat): Point {
   return new Point(mercatorXfromLng(lnglat.lng) * worldSize, mercatorYfromLat(lat) * worldSize);
 }
 
-export function overpanningUnderzoomingTransformConstrain(this: Map["_camera"]["transform"], lngLat: LngLat, zoom: number, allowZoomIn = true): { center: LngLat; zoom: number } {
-  zoom = clamp(zoom, this.minZoom, this.maxZoom);
+/**
+ * The camera state the constrain reads: the zoom range, the bounds, the tile size and the size of the map.
+ */
+export type ConstrainCameraState = Pick<Map["_camera"]["renderedState"], "minZoom" | "maxZoom" | "lngRange" | "latRange" | "tileSize" | "width" | "height">;
+
+/**
+ * Constrains the center and the zoom so the image can be panned until its edges reach the center of the viewport,
+ * and zoomed out until it fills half of the viewport.
+ *
+ * MapLibre calls a `transformConstrain` function with the center and the zoom only, so the caller gives the camera state.
+ */
+export function overpanningUnderzoomingTransformConstrain(camera: ConstrainCameraState, lngLat: LngLat, zoom: number, allowZoomIn = true): { center: LngLat; zoom: number } {
+  zoom = clamp(zoom, camera.minZoom, camera.maxZoom);
   const result = {
     center: new LngLat(lngLat.lng, lngLat.lat),
     zoom,
   };
 
-  let lngRange = this.lngRange as [number, number] | null;
-  const latRange = this.latRange as [number, number] | null;
+  let lngRange = camera.lngRange;
+  const latRange = camera.latRange;
 
   if (lngRange === null) {
     const almost180 = 180 - 1e-10;
     lngRange = [-almost180, almost180];
   }
 
-  const worldSize = this.tileSize * zoomScale(result.zoom); // A world size for the requested zoom level, not the current world size
+  const worldSize = camera.tileSize * zoomScale(result.zoom); // A world size for the requested zoom level, not the current world size
   let minY = 0;
   let maxY = worldSize;
   let minX = 0;
   let maxX = worldSize;
   let scaleY = 0;
   let scaleX = 0;
-  const { x: screenWidth, y: screenHeight } = this.size;
+  const { width: screenWidth, height: screenHeight } = camera;
 
   const underzoom = 0.5;
 
@@ -100,7 +111,7 @@ export function overpanningUnderzoomingTransformConstrain(this: Map["_camera"]["
   if (scale && allowZoomIn) {
     // zoom in to exclude all beyond the given lng/lat ranges,
     // then constrain the center at the new zoom (without zooming in again, which could loop on rounding errors)
-    return overpanningUnderzoomingTransformConstrain.call(this, lngLat, result.zoom + scaleZoom(scale), false);
+    return overpanningUnderzoomingTransformConstrain(camera, lngLat, result.zoom + scaleZoom(scale), false);
   }
 
   // Keep the viewport center within the bounds, so the bounds edges can be panned at most to the center of the viewport.
@@ -142,15 +153,12 @@ export const anchorTranslate: Record<PositionAnchor, string> = {
  * @param {Marker} marker - The Marker instance to patch.
  */
 export function monkeyPatchMarkerInstanceToRemoveWrapping(marker: Marker) {
-  // Mirrors MapLibre v6's `Marker._update`, minus the `smartWrap` of `_lngLat`.
+  // Mirrors MapLibre v6's `Marker._update`, minus the `smartWrap` of `_lngLat` and the terrain elevation.
+  // The image viewer has no terrain, so the flat position and the position are the same.
   function update(this: Marker, e?: Parameters<Marker["_update"]>[0]) {
     if (!this._map) return;
 
     this._flatPos = this._pos = this._map.project(this._lngLat)._add(this._offset);
-    if (this._map.terrain) {
-      // `map.transform` was removed from the public API in MapLibre v6
-      this._flatPos = this._map._camera.transform.locationToScreenPoint(this._lngLat)._add(this._offset);
-    }
 
     let rotation = "";
     if (this._rotationAlignment === "viewport" || this._rotationAlignment === "auto") {
