@@ -360,6 +360,7 @@ Use only these labels in `topics`. Add a label here before using it.
 - `halo`
 - `image-viewer`
 - `language`
+- `maplibre`
 - `markers`
 - `performance`
 - `requests`
