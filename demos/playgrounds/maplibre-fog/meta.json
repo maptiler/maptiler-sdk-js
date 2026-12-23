@@ -1,0 +1,11 @@
+{
+  "title": "MapLibre: Fog",
+  "description": "Tunes the fog of the sky on mercator and globe, with and without terrain (6.22 and 6.23), next to the SDK space and halo.",
+  "type": "playground",
+  "topics": [
+    "maplibre"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
