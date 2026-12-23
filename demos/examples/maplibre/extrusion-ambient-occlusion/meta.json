@@ -1,0 +1,12 @@
+{
+  "title": "MapLibre: Extrusion ambient occlusion",
+  "description": "Darkens the walls of the 3D buildings near the ground, with the wall ambient occlusion new in MapLibre GL JS 6.23.",
+  "type": "example",
+  "topics": [
+    "maplibre",
+    "3d"
+  ],
+  "createdWith": "5.2.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}
