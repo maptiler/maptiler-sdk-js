@@ -65,7 +65,7 @@ import { GradientDefinition, RadialGradientLayer, RadialGradientLayerConstructor
 import { StyleSpecificationWithMetaData } from "./custom-layers/extractCustomLayerStyle";
 import { logSDKVersion } from "./utils/logSDKVersion";
 import { setDefaultWorkerUrl } from "./utils/defaultWorkerUrl";
-import { MapTilerMarkerOptions, Marker, MarkerCollisionOptions, RemoveMarkerOptions, setWorkerCount } from ".";
+import { MapTilerMarkerOptions, Marker, MarkerCollisionOptions, RemoveMarkerOptions, setWorkerCount } from "./index";
 import { MarkerManager } from "./Marker/MarkerManager";
 import { getAllSublayerIds, moveLayerWithSublayers, prepareDataLayersForStyleChange, resolveBeforeId } from "./data-layers/registry";
 import { buildLegend, getLayerQueryErrors, isLayerCategory, LAYER_CATEGORIES, layerTypeHasProperty, matchesLayerQuery, toLayerQuery } from "./style-layers";

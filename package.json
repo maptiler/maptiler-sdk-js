@@ -4,14 +4,14 @@
   "description": "The Javascript & TypeScript map SDK tailored for MapTiler Cloud",
   "author": "MapTiler",
   "module": "dist/maptiler-sdk.mjs",
-  "types": "dist/maptiler-sdk.d.ts",
+  "types": "dist/maptiler-sdk.d.mts",
   "style": "dist/maptiler-sdk.css",
   "type": "module",
   "main": "dist/maptiler-sdk.mjs",
   "exports": {
     ".": {
-      "import": "./dist/maptiler-sdk.mjs",
-      "types": "./dist/maptiler-sdk.d.ts"
+      "types": "./dist/maptiler-sdk.d.mts",
+      "import": "./dist/maptiler-sdk.mjs"
     },
     "./vite-worker": {
       "types": "./dist/bundler/side-effect.d.ts",

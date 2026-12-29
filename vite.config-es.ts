@@ -58,7 +58,12 @@ function bundleMaplibreWorker() {
 }
 
 const plugins = [
-  dts({insertTypesEntry: true, include: ["src"]}),
+  dts({
+    insertTypesEntry: true,
+    include: ["src"],
+    // Writes .d.mts files whose relative imports have an extension, which node16/nodenext require
+    outDirs: { dir: "dist", moduleFormat: "esm" },
+  }),
   copyLinterConfig(),
   copyBundlerHelpers(),
   bundleMaplibreWorker(),
