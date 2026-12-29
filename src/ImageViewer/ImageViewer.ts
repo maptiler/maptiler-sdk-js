@@ -14,11 +14,11 @@ import {
   LngLat,
   LngLatBounds,
   PointLike,
-} from "..";
+} from "../index";
 import { Map } from "../Map";
 import { ImageViewerEvent, setupGlobalMapEventForwarder, type ImageViewerEventType, type ImageViewerEventTypes } from "./events";
 import { FetchError } from "../utils/errors";
-import { config } from "..";
+import { config } from "../index";
 import { overpanningUnderzoomingTransformConstrain } from "./monkeyPatchML";
 import { Evented, NavigationControl } from "maplibre-gl";
 import { ImageViewerFitImageToBoundsControl } from "../controls/ImageViewerFitImageToBoundsControl";
