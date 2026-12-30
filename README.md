@@ -367,6 +367,7 @@ Use only these labels in `topics`. Add a label here before using it.
 - `sky`
 - `space`
 - `styles`
+- `worldview`
 <!-- demo-topics:end -->
 
 ### Index
@@ -394,6 +395,7 @@ Use only these labels in `topics`. Add a label here before using it.
 | [Sky: night](./demos/examples/sky/night) | Configures the sky on a dark outdoor style. | `sky` | 3.2.4 | Not yet |
 | [Space & halo: simple](./demos/examples/space/orbiting-globe) | A globe turning against a starry space background, with the default halo. | `space` `halo` | 5.0.0-rc.4 | Not yet |
 | [Layer categories and legend](./demos/examples/styles/layer-categories) | Builds a legend of the style with `getLegend()`, toggles layer categories, and recolors the water with a layer query. | `styles` | 5.2.0 | Not yet |
+| [Worldviews](./demos/examples/worldview/worldview-switch) | Switches the worldview, which shows disputed borders and names as a country recognizes them, and jumps to disputed areas. | `worldview` | 5.3.0 | Not yet |
 
 #### Showcases
 
@@ -1319,6 +1321,39 @@ We believe these two modes can be very handy to help the end users identify plac
 
 ![](images/screenshots/visitor_athen.png)
 ![](images/screenshots/visitor_osaka.png)
+
+### Worldviews: disputed borders and names
+
+Some borders and names are disputed: two or more countries claim the same area, or name the same place differently (e.g. Sea of Japan and East Sea). The worldview of the map shows them as a country recognizes them:
+
+- the labels of disputed areas (e.g. seas, regions) are those the country recognizes
+- the disputed borders it recognizes are drawn as country borders, those it doesn't recognize are hidden, and the others stay drawn as disputed
+
+The worldviews are those of the MapTiler Planet v4 tiles, as lowercase ISO 3166-1 alpha-2 codes. When this version of the SDK was released, they were (all of them in `WORLDVIEWS`): `ae`, `at`, `be`, `ca`, `ch`, `cz`, `de`, `es`, `fi`, `fr`, `gb`, `ie`, `in`, `it`, `jp`, `kr`, `kw`, `pl` and `us`. With `"default"`, the labels are those of the style and every disputed border is drawn as disputed, which is how the MapTiler styles are made.
+
+A worldview added to the tiles later works without an update of the SDK: any two-letter code is set (in TypeScript, with a cast: `code as Worldview`), and a worldview the tiles don't have is drawn as the default one. A value that isn't a two-letter code is ignored, with a warning.
+
+> [!NOTE]
+> The default worldview of the MapTiler maps is that of Switzerland (`ch`): with `"default"`, their labels of disputed areas are those Switzerland recognizes. Their disputed borders are all drawn as disputed, though, while `"ch"` draws them as Switzerland recognizes them.
+
+```ts
+import { Map } from "@maptiler/sdk";
+
+const map = new Map({
+  // some options...
+  worldview: "in",
+});
+
+map.setWorldview("us");
+map.getWorldview(); // "us"
+```
+
+It works with the MapTiler styles on MapTiler Planet v4 tiles (e.g. Streets v4, Outdoor v4) and with the styles made from them, which read the worldview of a single country in their filters, e.g. `["get", "worldview:ch"]`. Until a worldview is set, the style isn't modified. The first time one is, and again each time the style changes:
+
+- the filters that read the worldview of the style read the `"worldview"` global state instead, `["global-state", "worldview"]`, so a change of worldview is a change of the global state. `map.setGlobalStateProperty("worldview", "in")` is the same as `map.setWorldview("in")`, and a layer of yours can read the worldview too. Only the filters are changed: a worldview attribute read in a paint or layout property keeps reading the worldview of the style. Let us know if you need these to change too.
+- a condition is added to the filter of the disputed border layers (source layer `country_border_disputed`), also of a layer of yours, except those that read the worldview themselves. A layer is also added above each country border line layer, for the disputed borders that the worldview recognizes. It's named after the layer it copies, e.g. `"Country border (worldview)"`, and follows its changes: to hide or restyle it, change the layer it copies, as a change made to the added layer itself is undone.
+
+A style that has a `"worldview"` global state of its own reads it itself: its layers aren't changed, and once it has loaded, `map.setGlobalStateProperty("worldview", …)` sets the value as it is, e.g. `"US"`.
 
 ### Style layers: categories, queries and legend
 

@@ -1,0 +1,76 @@
+{
+  "version": 8,
+  "name": "E2E worldview",
+  "glyphs": "https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=DOESNT_MATTER",
+  "sources": {
+    "maptiler_planet_v4": {
+      "type": "vector",
+      "url": "https://api.maptiler.com/tiles/v3/tiles.json?key=DOESNT_MATTER"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#f8f4f0"
+      }
+    },
+    {
+      "id": "Other border",
+      "type": "line",
+      "source": "maptiler_planet_v4",
+      "source-layer": "sub_border",
+      "filter": [
+        "all",
+        ["==", ["geometry-type"], "LineString"],
+        ["match", ["get", "admin_level"], [30, 40], true, false],
+        ["match", ["get", "worldview:ch"], ["recognized"], true, ["!", ["has", "worldview:ch"]]]
+      ],
+      "paint": {
+        "line-color": "#bbb"
+      }
+    },
+    {
+      "id": "Disputed border",
+      "type": "line",
+      "source": "maptiler_planet_v4",
+      "source-layer": "country_border_disputed",
+      "filter": ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "maritime"], false]],
+      "paint": {
+        "line-color": "#999",
+        "line-dasharray": ["step", ["zoom"], ["literal", [1, 0]], 5, ["literal", [3, 2, 0.1, 2]]]
+      }
+    },
+    {
+      "id": "Country border",
+      "type": "line",
+      "source": "maptiler_planet_v4",
+      "source-layer": "country_border",
+      "filter": ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "maritime"], false]],
+      "layout": {
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#999",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.5, 10, 2]
+      }
+    },
+    {
+      "id": "Sea labels",
+      "type": "symbol",
+      "source": "maptiler_planet_v4",
+      "source-layer": "water_label",
+      "filter": [
+        "all",
+        ["==", ["geometry-type"], "LineString"],
+        ["match", ["get", "class"], ["bay", "lagoon", "sea", "strait"], true, false],
+        ["match", ["get", "worldview:ch"], ["recognized"], true, ["!", ["has", "worldview:ch"]]]
+      ],
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Regular"]
+      }
+    }
+  ]
+}

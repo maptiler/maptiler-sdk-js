@@ -1,0 +1,11 @@
+{
+  "title": "Worldviews",
+  "description": "Switches the worldview, which shows disputed borders and names as a country recognizes them, and jumps to disputed areas.",
+  "type": "example",
+  "topics": [
+    "worldview"
+  ],
+  "createdWith": "5.3.0",
+  "lastCheckedWith": null,
+  "lastCheckedOn": null
+}

@@ -16,6 +16,7 @@ export default defineConfig({
         dataLayers: 'public/dataLayers.html',
         imageViewer: 'public/imageViewer.html',
         languageExpressions: 'public/languageExpressions.html',
+        worldview: 'public/worldview.html',
         markers: 'public/markers.html',
         markerVisibility: 'public/markerVisibility.html',
         markerVisibilityEffects: 'public/markerVisibilityEffects.html',
