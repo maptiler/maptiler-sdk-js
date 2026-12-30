@@ -1,6 +1,11 @@
 # MapTiler SDK Changelog
 
 
+## NEXT
+
+### ✨ Features and improvements
+- Adds worldviews, which show disputed borders and names as a country recognizes them: the `worldview` map option, `map.setWorldview()` and `map.getWorldview()`, with the worldviews of the MapTiler Planet v4 tiles in `WORLDVIEWS`. A worldview shows the labels the country recognizes, draws the disputed borders it recognizes as country borders and hides those it doesn't. A worldview added to the tiles later works without an update of the SDK: any two-letter code is set, and one the tiles don't have is drawn as the default worldview. They work with the MapTiler styles on Planet v4 tiles (e.g. Streets v4).
+
 ## 5.2.0
 
 ### ✨ Features and improvements
