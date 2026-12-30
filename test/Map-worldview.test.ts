@@ -106,4 +106,19 @@ describe("Map.setWorldview", () => {
     map.setGlobalStateProperty("theme", "dark");
     expect(setGlobalStateProperty).toHaveBeenCalledWith("theme", "dark");
   });
+
+  it("passes the worldview global state property as it is to a style that has a worldview global state of its own", () => {
+    const { map, applyWorldview } = createMap();
+    Object.assign(map, { style: { stylesheet: { state: { worldview: { default: "CH" } } } } });
+    const setGlobalStateProperty = vi.spyOn(MapMLGL.prototype, "setGlobalStateProperty").mockImplementation(function (this: MapMLGL) {
+      return this;
+    });
+
+    map.setGlobalStateProperty("worldview", "IN-alt");
+
+    expect(setGlobalStateProperty).toHaveBeenCalledWith("worldview", "IN-alt");
+    expect(map.getWorldview()).toBe("default");
+    expect(applyWorldview).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
 });

@@ -229,11 +229,14 @@ export function recognizedBorderLayer(countryBorder: LayerSpecification): LayerS
  * already done, so it can run after every style change, e.g. on each `styledata`:
  * - the filters that read the attribute of a single worldview read that of the worldview in the global state instead,
  *   see {@link toWorldviewStateFilter};
- * - the disputed country borders get {@link DISPUTED_BORDER_CONDITION}, unless a layer of the style already
- *   reads a worldview for them;
- * - each line layer of the country borders gets a copy drawn above it, for the disputed borders that the
- *   worldview set recognizes, see {@link recognizedBorderLayer}. The copy is updated when the country border
- *   layer changes, and removed with it.
+ * - the layers of the disputed country borders get {@link DISPUTED_BORDER_CONDITION}, except those that already
+ *   read a worldview themselves;
+ * - while a layer of the disputed country borders has the condition, each line layer of the country borders gets
+ *   a copy drawn above it, for the disputed borders that the worldview set recognizes, see {@link recognizedBorderLayer}.
+ *   The copy is updated when the country border layer changes, and removed with it.
+ *
+ * Only the filters are changed: a worldview attribute read in a paint or layout property keeps reading
+ * the worldview of the style. Let us know if you need these to change too.
  */
 export function prepareStyleForWorldviews(target: WorldviewStyleTarget): void {
   const layers = target
@@ -249,19 +252,18 @@ export function prepareStyleForWorldviews(target: WorldviewStyleTarget): void {
     if (filter) target.setFilter(layer.id, filter);
   }
 
-  const disputedBorders = styleLayers.filter((layer) => layer.sourceLayer === DISPUTED_BORDER_SOURCE_LAYER);
-  const notPrepared = disputedBorders.filter((layer) => !contains(layer.filter, DISPUTED_BORDER_CONDITION));
-  // e.g. a style made for a worldview that only filters its disputed borders
-  const bordersFollowStyle = notPrepared.some((layer) => readsWorldview(layer.filter));
-
-  if (!bordersFollowStyle) {
-    for (const layer of notPrepared) {
+  let hidesRecognizedBorders = false;
+  for (const layer of styleLayers.filter((layer) => layer.sourceLayer === DISPUTED_BORDER_SOURCE_LAYER)) {
+    if (contains(layer.filter, DISPUTED_BORDER_CONDITION)) {
+      hidesRecognizedBorders = true;
+    } else if (!readsWorldview(layer.filter)) {
       target.setFilter(layer.id, withCondition(layer.filter as FilterSpecification | undefined, DISPUTED_BORDER_CONDITION));
+      hidesRecognizedBorders = true;
     }
+    // else the layer reads a worldview itself, e.g. a layer of a style made for a worldview, or one added to the map: it's left as it is
   }
 
-  const countryBorders =
-    bordersFollowStyle || disputedBorders.length === 0 ? [] : styleLayers.filter((layer) => layer.type === "line" && layer.sourceLayer === COUNTRY_BORDER_SOURCE_LAYER);
+  const countryBorders = hidesRecognizedBorders ? styleLayers.filter((layer) => layer.type === "line" && layer.sourceLayer === COUNTRY_BORDER_SOURCE_LAYER) : [];
   const wanted = new Map(countryBorders.map((layer) => [layer.id, recognizedBorderLayer(layer.serialize())]));
 
   // the added layers whose country border layer is gone or has changed

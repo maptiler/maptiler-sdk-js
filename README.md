@@ -1350,8 +1350,10 @@ map.getWorldview(); // "us"
 
 It works with the MapTiler styles on MapTiler Planet v4 tiles (e.g. Streets v4, Outdoor v4) and with the styles made from them, which read the worldview of a single country in their filters, e.g. `["get", "worldview:ch"]`. Until a worldview is set, the style isn't modified. The first time one is, and again each time the style changes:
 
-- the filters that read the worldview of the style read the `"worldview"` global state instead, `["global-state", "worldview"]`, so a change of worldview is a change of the global state. `map.setGlobalStateProperty("worldview", "in")` is the same as `map.setWorldview("in")`, and a layer of yours can read the worldview too.
-- a condition is added to the filter of the disputed border layers, and a layer is added above each country border line layer, for the disputed borders that the worldview recognizes. It's named after the layer it copies, e.g. `"Country border (worldview)"`, and follows its changes.
+- the filters that read the worldview of the style read the `"worldview"` global state instead, `["global-state", "worldview"]`, so a change of worldview is a change of the global state. `map.setGlobalStateProperty("worldview", "in")` is the same as `map.setWorldview("in")`, and a layer of yours can read the worldview too. Only the filters are changed: a worldview attribute read in a paint or layout property keeps reading the worldview of the style. Let us know if you need these to change too.
+- a condition is added to the filter of the disputed border layers (source layer `country_border_disputed`), also of a layer of yours, except those that read the worldview themselves. A layer is also added above each country border line layer, for the disputed borders that the worldview recognizes. It's named after the layer it copies, e.g. `"Country border (worldview)"`, and follows its changes: to hide or restyle it, change the layer it copies, as a change made to the added layer itself is undone.
+
+A style that has a `"worldview"` global state of its own reads it itself: its layers aren't changed, and once it has loaded, `map.setGlobalStateProperty("worldview", …)` sets the value as it is, e.g. `"US"`.
 
 ### Style layers: categories, queries and legend
 

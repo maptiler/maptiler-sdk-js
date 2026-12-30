@@ -731,6 +731,8 @@ export class Map extends MapMLGL {
   private worldview: string | null = null;
   /** Whether a worldview was ever set: until then, the style isn't modified for worldviews. */
   private worldviewEnabled = false;
+  /** The stylesheet the worldview was last applied to, see {@link applyWorldview}. */
+  private worldviewStylesheet: unknown = null;
 
   constructor(options: MapOptions) {
     if (options.logSDKVersion !== false) logSDKVersion();
@@ -2330,8 +2332,12 @@ export class Map extends MapMLGL {
    * e.g. `["get", "worldview:ch"]`, are changed to read the `"worldview"` global state, and a layer is added above
    * each country border line layer, for the disputed borders that the worldview recognizes. This is done again
    * when the style changes. A layer of yours can read the worldview too, with `["global-state", "worldview"]`.
+   * Only the filters are changed: a worldview attribute read in a paint or layout property keeps reading
+   * the worldview of the style. A style that has a `"worldview"` global state of its own reads it itself,
+   * so its layers aren't changed.
    *
-   * `map.setGlobalStateProperty("worldview", worldview)` is the same as this method.
+   * `map.setGlobalStateProperty("worldview", worldview)` is the same as this method, except with a style that
+   * has a `"worldview"` global state of its own, see {@link setGlobalStateProperty}.
    *
    * @param worldview - A worldview of {@link WORLDVIEWS}, e.g. `"in"` for India (the letter case doesn't matter), or `"default"`.
    * Any other two-letter code is set too, as it may be a worldview added to the tiles after this version of the SDK
@@ -2362,7 +2368,7 @@ export class Map extends MapMLGL {
     this.worldviewEnabled = true;
     this.minimap?.map.setWorldview((code ?? "default") as Worldview);
     // until the style has loaded, it is applied on "styledata"
-    this.applyWorldview();
+    this.applyWorldview(true);
     return this;
   }
 
@@ -2377,32 +2383,46 @@ export class Map extends MapMLGL {
   /**
    * Sets a property of the global state, read by the `["global-state", name]` expressions of the style.
    * The `"worldview"` property is the worldview of the map: setting it is the same as {@link setWorldview},
-   * which also waits for the style to load.
+   * which also waits for the style to load. Once a style that has a `"worldview"` global state of its own has loaded,
+   * though, the property is set as it is, like the other properties, e.g. to `"US"` if the style reads that,
+   * and {@link getWorldview} doesn't change.
    *
    * @param propertyName - The name of the property.
    * @param value - The value, or `null` to reset the property to its default value in the style.
    * @returns `this`
    */
   override setGlobalStateProperty(propertyName: string, value: unknown): this {
-    if (propertyName === WORLDVIEW_STATE_KEY) {
+    if (propertyName === WORLDVIEW_STATE_KEY && !this.getStyleWorldviewState()) {
       return this.setWorldview(value as Worldview);
     }
     return super.setGlobalStateProperty(propertyName, value);
   }
 
+  /** The `"worldview"` global state defined by the style itself, if it has one, once it has loaded. */
+  private getStyleWorldviewState() {
+    // `style` is not set until the map has a style, `stylesheet` is null while the style loads
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    return (this.style as typeof this.style | undefined)?.stylesheet?.state?.[WORLDVIEW_STATE_KEY];
+  }
+
   /**
    * Makes the style follow the worldview set: see {@link prepareStyleForWorldviews} for the changes to the layers,
    * then sets the `"worldview"` global state. Does nothing until a worldview is set and the style has loaded.
-   * A style that has a `"worldview"` global state of its own reads it itself, so its layers are left as they are.
+   * A style that has a `"worldview"` global state of its own reads it itself, so its layers are left as they are,
+   * and the global state is set only when the style changes, or with `force`, when {@link setWorldview} is called.
+   * In between, it may be set to a value of the style with {@link setGlobalStateProperty}.
    */
-  private applyWorldview() {
+  private applyWorldview(force = false) {
     // `style` is not set until the map has a style
     if (!this.worldviewEnabled || !(this.style as typeof this.style | undefined)?._loaded) return;
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- `stylesheet` is null while the style loads
-    const styleState = this.style.stylesheet?.state?.[WORLDVIEW_STATE_KEY];
+    const stylesheet: unknown = this.style.stylesheet;
+    const styleState = this.getStyleWorldviewState();
 
-    if (!styleState) {
+    if (styleState) {
+      // a new stylesheet, loaded or diffed, resets the global state
+      if (!force && stylesheet === this.worldviewStylesheet) return;
+    } else {
       // the layers are changed through MapLibre's own methods: the minimap, if any, follows its worldview on its own
       prepareStyleForWorldviews({
         getLayersOrder: () => this.getLayersOrder(),
@@ -2413,6 +2433,7 @@ export class Map extends MapMLGL {
         removeLayer: (id) => super.removeLayer(id),
       });
     }
+    this.worldviewStylesheet = stylesheet;
 
     // `null` resets the global state to the default of the style, if it has one
     const current: unknown = this.getGlobalState()[WORLDVIEW_STATE_KEY] ?? null;

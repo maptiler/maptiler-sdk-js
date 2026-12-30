@@ -263,6 +263,35 @@ describe("prepareStyleForWorldviews", () => {
     expect(order).not.toContain("Country border (worldview)");
   });
 
+  it("leaves a disputed border layer added to the map that reads the worldview, the recognized borders stay drawn", () => {
+    const { target, layers, order } = createStyle();
+    prepareStyleForWorldviews(target);
+    const highlight: LayerSpecification = {
+      id: "Disputed border highlight",
+      type: "line",
+      source: "maptiler_planet",
+      "source-layer": "country_border_disputed",
+      filter: ["==", ["global-state", "worldview"], "in"],
+    };
+
+    target.addLayer(highlight);
+    prepareStyleForWorldviews(target);
+
+    expect(layers.get("Disputed border highlight")).toEqual(highlight);
+    expect(layers.get("Disputed border")).toMatchObject({ filter: ["all", BORDER_FILTER, DISPUTED_BORDER_CONDITION] });
+    expect(order).toContain("Country border (worldview)");
+  });
+
+  it("adds the disputed border condition to a disputed border layer added to the map that doesn't read the worldview", () => {
+    const { target, layers } = createStyle();
+    prepareStyleForWorldviews(target);
+
+    target.addLayer({ id: "Disputed border highlight", type: "line", source: "maptiler_planet", "source-layer": "country_border_disputed", filter: BORDER_FILTER });
+    prepareStyleForWorldviews(target);
+
+    expect(layers.get("Disputed border highlight")).toMatchObject({ filter: ["all", BORDER_FILTER, DISPUTED_BORDER_CONDITION] });
+  });
+
   it("adds no layer for the recognized borders to a style that draws no disputed borders", () => {
     const { target, order } = createStyle(STYLE_LAYERS.filter((layer) => layer.id !== "Disputed border"));
 

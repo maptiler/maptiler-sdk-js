@@ -3,7 +3,7 @@ import path from "path";
 import loadFixtureAndGetMapHandle from "./helpers/loadFixtureAndGetMapHandle";
 import worldviewStyle from "./mocks/maptiler-style-worldview.json" assert { type: "json" };
 import { DISPUTED_BORDER_CONDITION, RECOGNIZED_BORDER_CONDITION, toWorldviewStateFilter } from "../../src/worldview";
-import type { FilterSpecification } from "../../src";
+import type { FilterSpecification, StyleSpecification } from "../../src";
 
 const STYLE_URL = "https://api.maptiler.com/maps/worldview/style.json";
 
@@ -153,5 +153,36 @@ test.describe("worldview", () => {
     const state = await getWorldviewState(page);
 
     expect(state).toEqual({ worldview: "in", globalState: "in", order: PREPARED_ORDER, filters: PREPARED_FILTERS, styledataEvents: 0, errors: [] });
+  });
+
+  test("a style with a worldview global state of its own is left as it is, and gets the global state property as it is", async ({ page }) => {
+    await loadFixture(page);
+    await page.evaluate(() => window.__map.setWorldview("in"));
+    await getWorldviewState(page);
+
+    // e.g. a style that reads uppercase codes
+    const styleWithState: unknown = { ...worldviewStyle, state: { worldview: { default: "CH" } } };
+    await page.evaluate(
+      (style) =>
+        new Promise<void>((resolve) => {
+          window.__map.once("style.load", () => {
+            resolve();
+          });
+          window.__map.setStyle(style as StyleSpecification, { diff: false });
+        }),
+      styleWithState,
+    );
+
+    // the worldview set is set on the new style
+    expect(await getWorldviewState(page)).toEqual({ worldview: "in", globalState: "in", order: ORIGINAL_ORDER, filters: ORIGINAL_FILTERS, styledataEvents: 0, errors: [] });
+
+    await page.evaluate(() => {
+      window.__map.setGlobalStateProperty("worldview", "US");
+      // a change of the style doesn't set the worldview back
+      window.__map.setPaintProperty("background", "background-color", "#fff");
+    });
+    const state = await getWorldviewState(page);
+
+    expect(state).toEqual({ worldview: "in", globalState: "US", order: ORIGINAL_ORDER, filters: ORIGINAL_FILTERS, styledataEvents: 0, errors: [] });
   });
 });
